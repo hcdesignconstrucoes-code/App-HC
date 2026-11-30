@@ -6,6 +6,9 @@
     },
     "api/ler-orcamento.js": {
       "maxDuration": 60
+    },
+    "api/melhorar-texto.js": {
+      "maxDuration": 30
     }
   }
 }

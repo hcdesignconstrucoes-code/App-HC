@@ -504,7 +504,7 @@ function xcComparar(dados,C,mats){const usadas=new Set();const out=[];
  const nk=n=>fornKey(n||'');
  dados.forEach((r,i)=>{const nome=String(r[C.nome]==null?'':r[C.nome]).trim();const tipo=C.tipo>=0?String(r[C.tipo]==null?'':r[C.tipo]).trim():'';const v=xcNum(r[C.val]);if(!nome&&isNaN(v))return;if(isNaN(v)||!v)return;
   if(XC_SUB.test(tipo)||XC_SUB.test(nome)){out.push({i,nome,tipo,v,st:'sub'});return}
-  const k=nk(nome);const tol=Math.max(0.06,Math.abs(v)*0.01);
+  const k=nk(nome);const tol=0.05;
   const valOk=m=>{const L=num(m.qtd)*num(m.preco);return Math.abs(matTot(m)-v)<=tol||Math.abs(L-v)<=tol};
   const nomeOk=m=>{const f=nk(m.forn);if(!k||!f)return false;if(f===k||(f.length>=4&&k.includes(f))||(k.length>=4&&f.includes(k)))return true;const a=new Set(aiTok(nome)),b=aiTok(m.forn+' '+(m.artigo||''));return b.some(x=>a.has(x))};
   let m=mats.find(m=>!usadas.has(m.id)&&valOk(m)&&nomeOk(m));if(m){usadas.add(m.id);out.push({i,nome,tipo,v,st:'ok',m});return}
@@ -522,7 +522,7 @@ function XlsComparar({mats,setMats,cfg,close}){
  const criar=r=>{const id=Math.max(0,...mats.map(m=>num(m.id)))+1;setMats(ms=>[{id,artigo:r.tipo||'Fatura do Excel',forn:r.nome,qtd:1,preco:Math.round(r.v/1.23*100)/100,iva:23,obra:0,cat:'Outros',data:hojeISO(),nf:'',pago:true,criado:Date.now()},...ms]);setCriadas(c=>({...c,[r.i]:1}))};
  const copiar=()=>{const t=falta.map(r=>r.nome+(r.tipo?' · '+r.tipo:'')+' · '+eurS(r.v)).join('\n');try{navigator.clipboard.writeText(t);setMsg('Lista copiada.');setTimeout(()=>setMsg(''),2500)}catch(e){}};
  const L=R.filter(r=>ver==='todas'?true:r.st===ver);
- const ST={ok:['Encontrada',cfg.azul],talvez:['Mesmo valor, nome diferente','#c27c0e'],falta:['Em falta',RED],sub:['Subcontratado (ignorado)','var(--mut)']};
+ const ST={ok:['Encontrada',cfg.azul],talvez:['Mesmo valor, fornecedor diferente','#c27c0e'],falta:['Em falta',RED],sub:['Subcontratado (ignorado)','var(--mut)']};
  return html`<${Modal} close=${close} wide=${820}>
   <div className='flex items-start justify-between gap-3 mb-3'><div><h3 className='font-bold text-lg'>Comparar com Excel</h3><div className='text-xs mut'>Põe o Excel com as faturas (nome, tipo e preço). Mostro as que ainda não estão na app. Os subcontratados são ignorados.</div></div><button className='text-2xl px-2' onClick=${close} aria-label='Fechar'>×</button></div>
   <label className='btn2 inline-flex items-center gap-2 cursor-pointer'><input type='file' accept='.xlsx,.xls,.csv,.ods' style=${{display:'none'}} onChange=${e=>{abrir(e.target.files&&e.target.files[0]);e.target.value=''}}/>${busy?'A ler…':nomeF?'Trocar ficheiro':'Escolher ficheiro Excel'}</label>${nomeF&&html`<span className='text-sm mut ml-2'>${nomeF}</span>`}
@@ -533,7 +533,7 @@ function XlsComparar({mats,setMats,cfg,close}){
    <div className='grid grid-cols-2 md:grid-cols-4 gap-2 mt-3'>${[['falta','Em falta',cnt('falta'),RED],['talvez','A confirmar',cnt('talvez'),'#c27c0e'],['ok','Já na app',cnt('ok'),cfg.azul],['sub','Subcontratados',cnt('sub'),null]].map(a=>html`<button key=${a[0]} onClick=${()=>setVer(a[0])} className='rounded-xl p-3 text-left' style=${{background:'var(--inp)',border:'2px solid '+(ver===a[0]?(a[3]||'var(--fg)'):'transparent')}}><div className='text-[11px] mut'>${a[1]}</div><div className='font-extrabold text-xl' style=${{color:a[3]||'var(--fg)'}}>${a[2]}</div></button>`)}</div>
    ${ver==='falta'&&falta.length>0&&html`<div className='flex flex-wrap items-center justify-between gap-2 mt-3'><span className='text-sm'>Faltam <b>${falta.length}</b> faturas · <b style=${{color:RED}}>${eur(somaF)}</b></span><span className='flex items-center gap-2'>${msg&&html`<span className='text-xs font-semibold' style=${{color:cfg.azul}}>${msg}</span>`}<button className='btn2' onClick=${copiar}>Copiar lista</button></span></div>`}
    <div className='mt-2' style=${{maxHeight:'45vh',overflow:'auto'}}>${L.map(r=>html`<div key=${r.i} className='flex flex-wrap items-center gap-2 py-2 text-sm' style=${{borderTop:'1px solid var(--bd)'}}>
-    <div className='flex-1 min-w-0'><b>${r.nome||'—'}</b>${r.tipo?html` <span className='mut'>· ${r.tipo}</span>`:''}${r.m&&html`<div className='text-xs mut'>Na app: ${r.m.forn||'—'} · ${fdate(r.m.data)} · ${eurS(matTot(r.m))}</div>`}</div>
+    <div className='flex-1 min-w-0'><b>${r.nome||'—'}</b>${r.tipo?html` <span className='mut'>· ${r.tipo}</span>`:''}${r.m&&html`<div className='text-xs mut'>Na app: ${r.m.forn||'—'} · ${fdate(r.m.data)} · sem IVA ${eurS(num(r.m.qtd)*num(r.m.preco))} · com IVA ${eurS(matTot(r.m))}</div>`}</div>
     <b className='whitespace-nowrap'>${eur(r.v)}</b><span className='text-xs font-semibold' style=${{color:ST[r.st][1],minWidth:90,textAlign:'right'}}>${ST[r.st][0]}</span>
     ${r.st==='falta'&&(criadas[r.i]?html`<span className='text-xs font-semibold' style=${{color:cfg.azul}}>✓ criada</span>`:html`<button className='btn2' style=${{padding:'4px 10px'}} title='Cria uma fatura com este nome e valor (com IVA 23%)' onClick=${()=>criar(r)}>+ Criar</button>`)}</div>`)}
     ${!L.length&&html`<div className='text-sm mut text-center py-6'>${ver==='falta'?'Não falta nenhuma fatura 🎉':'Nada aqui.'}</div>`}</div>
@@ -1393,6 +1393,25 @@ function autoItem(m,orcs,base){
  if(C){let best=null,bs=0;(C.itens||[]).forEach(it=>{const sc=score(it);if(sc>bs){bs=sc;best=it}});if(best&&bs>=2)return best.id;if((C.itens||[]).length===1&&bs>=1)return C.itens[0].id;return 'cap:'+C.id}
  let best=null,bs=0;o.caps.forEach(c=>(c.itens||[]).forEach(it=>{const sc=score(it);if(sc>bs){bs=sc;best=it}}));
  return best&&bs>=3?best.id:''}
+/* "Melhorar o texto" com IA (botão pequeno ✨ dentro do campo) */
+async function melhorarTexto(texto,tipo,ctx){let tok='';try{if(window.Cloud&&window.Cloud.sb){const {data}=await window.Cloud.sb.auth.getSession();tok=(data&&data.session&&data.session.access_token)||''}}catch(e){}
+ let r;try{r=await fetch('/api/melhorar-texto',{method:'POST',headers:{'content-type':'application/json',...(tok?{authorization:'Bearer '+tok}:{})},body:JSON.stringify({texto,tipo,ctx})})}catch(e){throw new Error('Sem ligação. Esta função só funciona na app do Vercel.')}
+ let j=null;try{j=await r.json()}catch(e){}if(!r.ok||!j||!j.texto)throw new Error((j&&j.erro)||(r.status===404?'Esta função só funciona na app do Vercel.':'erro '+r.status));return j.texto}
+function TxtIA({value,onChange,rows=4,tipo='item',ctx='',ph}){
+ const [st,setSt]=useState('');const [sug,setSug]=useState(null);const [err,setErr]=useState('');const [antes,setAntes]=useState(null);
+ const go=async e=>{if(e){e.preventDefault();e.stopPropagation()}if(st==='a')return;if(String(value||'').trim().length<3){setErr('Escreve primeiro algum texto.');setTimeout(()=>setErr(''),3000);return}
+  setErr('');setSt('a');try{const t=await melhorarTexto(value,tipo,ctx);setSug(t)}catch(x){setErr((x&&x.message)||'Erro');setTimeout(()=>setErr(''),5000)}setSt('')};
+ const usar=()=>{setAntes(value);onChange(sug);setSug(null);setTimeout(()=>setAntes(null),12000)};
+ return html`<div>
+  <div style=${{position:'relative'}}><textarea className="inp" rows=${rows} placeholder=${ph||''} value=${value||''} onChange=${e=>onChange(e.target.value)} style=${{paddingRight:40}}></textarea>
+   <button type="button" onClick=${go} title="Melhorar o texto com IA" aria-label="Melhorar o texto com IA" className="txtia-btn" style=${{position:'absolute',right:6,bottom:8,width:30,height:30,borderRadius:999,display:'flex',alignItems:'center',justifyContent:'center',background:'var(--card)',border:'1px solid var(--bd)',color:'var(--blue)',boxShadow:'0 1px 3px rgba(0,0,0,.12)'}}>${st==='a'?html`<span className="hcspin" style=${{width:14,height:14,borderWidth:2}}></span>`:html`<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z" opacity=".7"/></svg>`}</button></div>
+  ${err&&html`<div className="text-xs mt-1" style=${{color:RED}}>${err}</div>`}
+  ${antes!=null&&html`<div className="text-xs mt-1 flex items-center gap-2"><span style=${{color:'var(--blue)'}}>Texto melhorado ✓</span><button type="button" className="underline mut" onClick=${e=>{e.preventDefault();onChange(antes);setAntes(null)}}>Desfazer</button></div>`}
+  ${sug!=null&&html`<div className="rounded-xl p-3 mt-2" style=${{background:'color-mix(in srgb, var(--blue) 7%, var(--card))',border:'1px solid color-mix(in srgb, var(--blue) 30%, transparent)'}}>
+   <div className="text-[11px] uppercase tracking-wider font-semibold mb-1" style=${{color:'var(--blue)'}}>Sugestão da IA</div>
+   <textarea className="inp" rows=${Math.max(3,Math.min(10,Math.ceil(sug.length/70)))} value=${sug} onChange=${e=>setSug(e.target.value)}></textarea>
+   <div className="flex flex-wrap gap-2 justify-end mt-2"><button type="button" className="btn2" onClick=${e=>{e.preventDefault();setSug(null)}}>Cancelar</button><button type="button" className="btn2" onClick=${go}>Outra versão</button><button type="button" className="btn" onClick=${e=>{e.preventDefault();usar()}}>Usar este texto</button></div></div>`}
+ </div>`}
 function ItemSel({v,onChange,orcs,obra}){const o=orcForObra(orcs,obra);const caps=o?(o.caps||[]).filter(c=>c.nome||(c.itens||[]).length):[];return html`<select className="inp" value=${v||''} disabled=${!caps.length} onChange=${e=>onChange(e.target.value)}><option value="">${caps.length?'— Sem capítulo / item —':'Obra sem orçamento'}</option>${caps.map((c,ci)=>html`<optgroup key=${c.id} label=${(ci+1)+'. '+(c.nome||'Capítulo')}><option value=${'cap:'+c.id}>${(ci+1)+'. '+(c.nome||'Capítulo')+' — capítulo inteiro'}</option>${(c.itens||[]).map((i,ii)=>html`<option key=${i.id} value=${i.id}>${'   '+(ci+1)+'.'+(ii+1)+' · '+(i.descr||'Sem descrição').slice(0,48)}</option>`)}</optgroup>`)}</select>`}
 const itemLabel=(orcs,obra,v)=>{if(!v)return '';const o=orcForObra(orcs,obra);if(!o)return '';for(let ci=0;ci<o.caps.length;ci++){const c=o.caps[ci];if(v==='cap:'+c.id)return (ci+1)+'. '+(c.nome||'Capítulo');const ii=(c.itens||[]).findIndex(i=>i.id===v);if(ii>=0)return (ci+1)+'.'+(ii+1)+' '+(c.nome||'')}return ''};
 
@@ -1544,7 +1563,7 @@ function OrcItem({it,n,P,base,setBase,upd,del,dup,mv,cfg}){
    <div className="text-right shrink-0"><div className="font-bold">${eur(c.Y)}</div><div className="text-xs mut">margem ${pf(c.T)}</div></div></button>
   ${x&&html`<div style=${{padding:'12px 14px 14px',borderTop:'1px solid var(--bd)'}}>
    <div className="flex flex-wrap gap-2 mb-3"><button className="btn2" onClick=${()=>setPk('texto')}>Texto pré-definido</button><button className="btn2" onClick=${()=>{saveTxt();setSaved(true);setTimeout(()=>setSaved(false),1800)}}>${saved?'Guardado ✓':'Guardar na base de dados'}</button></div>
-   <${F2} l="Descrição do trabalho"><textarea className="inp" rows="4" value=${it.descr} onChange=${e=>set('descr',e.target.value)}></textarea><//>
+   <div className="block"><span className="text-[11px] uppercase tracking-wider mut">Descrição do trabalho</span><${TxtIA} value=${it.descr} onChange=${v=>set('descr',v)} tipo="item" ctx=${[it.espaco&&'espaço '+it.espaco,it.un&&'unidade '+it.un].filter(Boolean).join(', ')}/></div>
    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
     <${F2} l="Espaço"><select className="inp" value=${it.espaco||''} onChange=${e=>set('espaco',e.target.value)}>${esp.map(s=>html`<option key=${s}>${s}</option>`)}</select><//>
     <${F2} l="Unidade"><select className="inp" value=${it.un} onChange=${e=>set('un',e.target.value)}>${unOpts.map(s=>html`<option key=${s}>${s}</option>`)}</select><//>
@@ -1633,7 +1652,7 @@ function OrcPage({orc,orcs,setOrcs,obras,setObras,base,setBase,cfg,back,openOrc,
     <${F2} l="Mês | Ano"><input className="inp" value=${orc.data} onChange=${e=>f('data',e.target.value)}/><//>
     <div className="col-span-2"><${F2} l="Obra associada"><${ObraSel} v=${orc.obra||''} obras=${obras} onChange=${v=>setOrc({...orc,obra:v,morada:v&&!orc.morada?(obras.find(o=>o.id===v)||{}).morada||'':orc.morada})}/><//></div>
     <div className="col-span-2"><${F2} l="Morada"><input className="inp" value=${orc.morada} onChange=${e=>f('morada',e.target.value)}/><//></div>
-    <div className="col-span-2 md:col-span-4"><${F2} l="Descrição da obra"><textarea className="inp" rows="2" value=${orc.descricao} onChange=${e=>f('descricao',e.target.value)}></textarea><//></div>
+    <div className="col-span-2 md:col-span-4"><div className="block"><span className="text-[11px] uppercase tracking-wider mut">Descrição da obra</span><${TxtIA} value=${orc.descricao} onChange=${v=>f('descricao',v)} rows=${2} tipo="obra" ctx=${[orc.nome,orc.morada].filter(Boolean).join(' · ')}/></div></div>
     <div className="col-span-2"><${F2} l="Categoria da obra (define as margens)"><select className="inp" value=${orc.cat} onChange=${e=>f('cat',e.target.value)}>${['A','B','C'].map(k=>html`<option key=${k} value=${k}>${k} · ${base.catDesc[k]}</option>`)}</select><//></div>
     <div className="col-span-2"><${F2} l="Taxa de IVA (%)"><div className="flex gap-1 items-center"><${NumIn} v=${orc.iva} on=${v=>f('iva',v)}/>${[23,13,6,0].map(t=>html`<button key=${t} onClick=${()=>f('iva',t)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold" style=${{background:num(orc.iva)===t?'var(--blue)':'var(--card)',color:num(orc.iva)===t?'#fff':'var(--fg)',border:'1px solid var(--bd)'}}>${t}%</button>`)}</div><//></div>
    </div>
