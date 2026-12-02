@@ -2045,7 +2045,7 @@ function buildPdf(orc,base,obra,cfg){
  const need=h=>{if(y+h>BOT){doc.addPage();header(false);return true}return false};
  const COLS={n:L+3,d:L+15,un:L+103,qt:L+116,pu:L+138,tot:RT-3};
  const th=()=>{fill(TINT2);doc.roundedRect(L,y-4.6,CW,7,1.5,1.5,'F');F('semibold',7.5);ink(MUT);
-  doc.text('Nº',COLS.n,y);doc.text('DESCRIÇÃO DO TRABALHO',COLS.d,y);doc.text('UN.',COLS.un,y);doc.text('QT.',COLS.qt+6,y,{align:'right'});doc.text('PREÇO UN.',COLS.pu+12,y,{align:'right'});doc.text('TOTAL',COLS.tot,y,{align:'right'});y+=7};
+  doc.text('Nº',COLS.n,y);doc.text('DESCRIÇÃO DO TRABALHO',COLS.d,y);doc.text('TOTAL',COLS.tot,y,{align:'right'});y+=7};
  header(true);
  // cliente / obra
  F('normal',10);const mor=orc.morada?doc.splitTextToSize(orc.morada,CW-12):[];F('normal',9.5);const des=orc.descricao?doc.splitTextToSize(orc.descricao,CW-12):[];
@@ -2066,12 +2066,12 @@ function buildPdf(orc,base,obra,cfg){
   need(34);fill(TINT);doc.roundedRect(L,y-5.5,CW,10,2.5,2.5,'F');fill(BLUE);doc.roundedRect(L,y-5.5,2.2,10,1.1,1.1,'F');
   F('bold',11);ink(BLUE);doc.text(c.n+'.  '+c.nome,L+7,y+1);F('bold',11);doc.text(mny(c.total),RT-4,y+1,{align:'right'});y+=11;th();
   c.rows.forEach((r,ri)=>{
-   F('normal',9);const lines=doc.splitTextToSize(r.descr||'',COLS.un-COLS.d-5);const h=Math.max(lines.length*4.3,4.3)+4;
+   F('normal',9);const lines=doc.splitTextToSize(r.descr||'',COLS.tot-30-COLS.d);const h=Math.max(lines.length*4.3,4.3)+4;
    if(y+h>BOT){doc.addPage();header(false);th()}
    if(ri%2===1){fill([250,250,253]);doc.rect(L,y-4,CW,h,'F')}
    F('semibold',8.5);ink(BLUE2);doc.text(r.n,COLS.n,y);
    F('normal',9);ink(INK);doc.text(lines,COLS.d,y,{lineHeightFactor:1.35});
-   F('normal',8.5);ink(MUT);doc.text(String(r.un||''),COLS.un,y);doc.text(qtS(r.qt),COLS.qt+6,y,{align:'right'});ink(INK);doc.text(mny(r.pu),COLS.pu+12,y,{align:'right'});
+   ink(INK);
    F('semibold',9);doc.text(mny(r.tot),COLS.tot,y,{align:'right'});
    y+=h;draw(LINE);doc.setLineWidth(.2);doc.line(L+2,y-4,RT-2,y-4)});
   F('normal',8.5);ink(MUT);doc.text('Subtotal do capítulo '+c.n,RT-40,y+.5,{align:'right'});F('bold',9.5);ink(INK);doc.text(mny(c.total),RT-3,y+.5,{align:'right'});
@@ -2112,7 +2112,7 @@ function OrcDoc({orc,base,obra,cfg,close,onPdf,msg}){
    ${M.caps.map(c=>html`<div key=${c.n} style=${{marginTop:18}}>
     <div style=${{background:mixW(cfg.azul0||cfg.azul,.93),color:cfg.azul0||cfg.azul,padding:'9px 12px',display:'flex',justifyContent:'space-between',gap:10,fontWeight:700,borderRadius:8,borderLeft:'5px solid '+(cfg.azul0||cfg.azul)}}><span>${c.n}.  ${c.nome}</span><span>${eur(c.total)}</span></div>
     ${c.rows.map(r=>html`<div key=${r.n} style=${{display:'grid',gridTemplateColumns:'38px minmax(0,1fr) auto',gap:10,padding:'8px 4px',borderBottom:'1px solid #e5e5e5'}}>
-     <b style=${{color:'#666'}}>${r.n}</b><div style=${{minWidth:0}}>${r.descr}<div style=${{fontSize:11,color:'#777',marginTop:2}}>${qtS(r.qt)} ${r.un} × ${eur(r.pu)}</div></div><b style=${{textAlign:'right',whiteSpace:'nowrap'}}>${eur(r.tot)}</b></div>`)}</div>`)}
+     <b style=${{color:'#666'}}>${r.n}</b><div style=${{minWidth:0}}>${r.descr}</div><b style=${{textAlign:'right',whiteSpace:'nowrap'}}>${eur(r.tot)}</b></div>`)}</div>`)}
    ${!M.caps.length&&html`<div style=${{marginTop:18,color:'#777'}}>Sem trabalhos neste orçamento.</div>`}
    <div style=${{marginTop:20,marginLeft:'auto',maxWidth:340}}>
     <div style=${{display:'flex',justifyContent:'space-between',padding:'10px 14px',borderRadius:8,background:mixW(cfg.azul0||cfg.azul,.08),color:'#fff',fontSize:17}}><b>TOTAL</b><b>${eur(R.tot)}</b></div><div style=${{textAlign:'right',fontSize:11,color:'#6e7282',marginTop:4}}>Valores sem IVA.</div></div>
