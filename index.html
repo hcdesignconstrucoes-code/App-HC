@@ -495,16 +495,15 @@ const XC_SUB=/sub.?contrat|sub.?empreit|empreitada|m[aã]o.?de.?obra|servi[cç]o
 const xcNum=v=>{if(typeof v==='number')return v;let t=String(v||'').replace(/[€\s]/g,'');if(!t)return NaN;if(/,\d{1,2}$/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/,/g,'');const n=parseFloat(t);return isNaN(n)?NaN:n};
 function xcCols(rows){let h=-1,best=0;for(let i=0;i<Math.min(15,rows.length);i++){const r=rows[i].map(c=>normTxt(c));const sc=r.filter(c=>/fornec|nome|entidade|empresa|descri|tipo|categ|natur|preco|valor|total|montante|importancia/.test(c)).length;if(sc>best){best=sc;h=i}}
  const H=h>=0?rows[h].map(c=>normTxt(c)):[];const find=re=>H.findIndex(c=>re.test(c));
- let nome=find(/fornec|entidade|empresa/);if(nome<0)nome=find(/nome|descri/);let tipo=find(/tipo|categ|natur/);let val=find(/total|valor|preco|montante|importancia/);let data=find(/^data|date|^dia$/);
+ let nome=find(/fornec|entidade|empresa/);if(nome<0)nome=find(/nome|descri/);let tipo=find(/tipo|categ|natur/);let val=find(/total|valor|preco|montante|importancia/);
  const dados=rows.slice(h+1);
  if(val<0){const W=Math.max(...dados.map(r=>r.length),0);let bc=-1,bn=0;for(let c=0;c<W;c++){const n=dados.filter(r=>!isNaN(xcNum(r[c]))&&xcNum(r[c])!==0).length;if(n>bn){bn=n;bc=c}}val=bc}
  if(nome<0){const W=Math.max(...dados.map(r=>r.length),0);for(let c=0;c<W;c++){if(c===val||c===tipo)continue;if(dados.filter(r=>String(r[c]||'').trim()&&isNaN(xcNum(r[c]))).length>dados.length/3){nome=c;break}}}
- return {h,nome,tipo,val,data}}
-const xcData=v=>{if(v==null||v==='')return '';if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+v*864e5);return d.toISOString().slice(0,10)}const t=String(v).trim();let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''};
+ return {h,nome,tipo,val}}
 function xcComparar(dados,C,mats){const usadas=new Set();const out=[];
  const nk=n=>fornKey(n||'');
  dados.forEach((r,i)=>{const nome=String(r[C.nome]==null?'':r[C.nome]).trim();const tipo=C.tipo>=0?String(r[C.tipo]==null?'':r[C.tipo]).trim():'';const v=xcNum(r[C.val]);if(!nome&&isNaN(v))return;if(isNaN(v)||!v)return;
-  if(XC_SUB.test(tipo)||XC_SUB.test(nome)){out.push({i,nome,tipo,v,st:'sub',data:C.data>=0?xcData(r[C.data]):''});return}
+  if(XC_SUB.test(tipo)||XC_SUB.test(nome)){out.push({i,nome,tipo,v,st:'sub'});return}
   const k=nk(nome);const tol=0.05;
   const valOk=m=>{const L=num(m.qtd)*num(m.preco);return Math.abs(matTot(m)-v)<=tol||Math.abs(L-v)<=tol};
   const nomeOk=m=>{const f=nk(m.forn);if(!k||!f)return false;if(f===k||(f.length>=4&&k.includes(f))||(k.length>=4&&f.includes(k)))return true;const a=new Set(aiTok(nome)),b=aiTok(m.forn+' '+(m.artigo||''));return b.some(x=>a.has(x))};
@@ -512,7 +511,7 @@ function xcComparar(dados,C,mats){const usadas=new Set();const out=[];
   m=mats.find(m=>!usadas.has(m.id)&&valOk(m));if(m){usadas.add(m.id);out.push({i,nome,tipo,v,st:'talvez',m});return}
   out.push({i,nome,tipo,v,st:'falta'})});
  return out}
-function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs}){
+function XlsComparar({mats,setMats,cfg,close,obras}){
  const [selX,setSelX]=useState({});const [obDest,setObDest]=useState(()=>{try{return localStorage.getItem('hc-xc-obra')||''}catch(e){return ''}});const [movidas,setMovidas]=useState({});
  const [rows,setRows]=useState(null);const [C,setC]=useState(null);const [err,setErr]=useState('');const [busy,setBusy]=useState(false);const [nomeF,setNomeF]=useState('');const [ver,setVer]=useState('falta');const [msg,setMsg]=useState('');const [criadas,setCriadas]=useState({});
  const abrir=async f=>{if(!f)return;setErr('');setBusy(true);setNomeF(f.name);try{const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});let all=[];wb.SheetNames.forEach(n=>{const r=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false,defval:''});if(r.length>all.length)all=r});
@@ -528,34 +527,9 @@ function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs
  const isSel=r=>r.m&&r.st==='ok'&&(selX[r.m.id]!==undefined?selX[r.m.id]:true);
  const naApp=L.filter(r=>r.m&&r.st==='ok');const selL=naApp.filter(isSel);
  const mover=()=>{const id=+obDest;if(!id||!selL.length)return;const ids=new Set(selL.map(r=>r.m.id));setMats(ms=>ms.map(m=>ids.has(m.id)?{...m,obra:id,obraAuto:0,despFixa:0,fixa:'',item:'',itemAuto:0,itemSet:0}:m));setMovidas(v=>{const n={...v};ids.forEach(i=>n[i]=id);return n});setMsg(ids.size+' fatura(s) enviada(s) para '+obN(id)+' ✓');setTimeout(()=>setMsg(''),4000)};
- const subKey=n=>normTxt(String(n||'')).replace(/[^a-z0-9]+/g,' ').trim();
- const subDe=(n,L=subs)=>{const k=subKey(n);if(!k)return null;const ex=L.find(w=>subKey(w.nome)===k);if(ex)return ex;const tk=k.split(' ');const c=L.filter(w=>{const t=subKey(w.nome).split(' ').filter(Boolean);if(!t.length)return false;return t.every(x=>tk.includes(x))||tk.every(x=>t.includes(x))});return c.length===1?c[0]:null};
- const subUlt=w=>w?mos.filter(m=>m.sub===w.id).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(+b.id||0)-(+a.id||0))[0]:null;
- const [subModo,setSubModo]=useState({});
- const subPlano=r=>{const w=subDe(r.nome);const u=subUlt(w);let modo=subModo[r.i]||(u&&u.modo)||(w&&num(w.valorDia)>0?'dia':w&&num(w.valorHora)>0?'hora':'trab');if(modo==='un')modo='trab';
-  let p=modo==='dia'?(num(w&&w.valorDia)||(u&&u.modo==='dia'?num(u.dia):0)):modo==='hora'?(num(w&&w.valorHora)||(u&&u.modo==='hora'?num(u.dia):0)):0;
-  if((modo==='dia'||modo==='hora')&&!(p>0))return {modo,q:1,p:Math.round(r.v*100)/100,w};
-  if(modo==='trab')return {modo,q:1,p:Math.round(r.v*100)/100,w};
-  const q=r.v/p;if(Math.abs(q-Math.round(q))<0.01&&Math.round(q)>=1)return {modo,q:Math.round(q),p,w};
-  if(r.v<=p*1.5)return {modo,q:1,p:Math.round(r.v*100)/100,w};
-  return {modo:'trab',q:1,p:Math.round(r.v*100)/100,w,auto:1}};
- const planoTxt=pl=>pl.erro?(pl.modo==='dia'?'Ao dia, mas sem preço/dia definido':'À hora, mas sem preço/hora definido'):pl.modo==='trab'?'Por trabalho':pl.modo==='dia'?'Ao dia: '+pl.q+(pl.q===1?' dia':' dias')+' × '+eurS(pl.p):'À hora: '+pl.q+' h × '+eurS(pl.p);
- const subMatch=(()=>{const usados=new Set();const out={};R.filter(r=>r.st==='sub').forEach(r=>{const w=subDe(r.nome);const L=mos.filter(m=>isSubReg(m)&&(!obDest||m.obra===+obDest)&&!usados.has(m.id)&&(w?m.sub===w.id:subKey(m.nome)===subKey(r.nome))&&(Math.abs(moBruto(m)-r.v)<=0.05||Math.abs(moBruto(m)*1.23-r.v)<=0.05));const m=(r.data&&L.find(x=>x.data===r.data))||(!r.data&&L[0])||null;if(m){usados.add(m.id);out[r.i]=m}});return out})();
- const naObraSub=r=>subMatch[r.i]||null;
- const subRows=R.filter(r=>r.st==='sub');
- const [subSel,setSubSel]=useState({});const [subFeitas,setSubFeitas]=useState({});
- const subEx=r=>subFeitas[r.i]||naObraSub(r);
- const subIsSel=r=>!subFeitas[r.i]&&(subSel[r.i]!==undefined?subSel[r.i]:!naObraSub(r));
- const subSelL=subRows.filter(subIsSel);
- const addSubs=()=>{const oid=+obDest;if(!oid||!subSelL.length||!setMos)return;const novos=[];const S=subs.slice();
-  const getW=r=>{let w=subDe(r.nome,S);if(!w){w={id:'s'+uid(),nome:String(r.nome||'Sem nome').trim(),funcao:r.tipo||'',valorDia:0,valorHora:0,tel:'',nif:'',notas:'',ativo:true};S.unshift(w);novos.push(w)}return w};
-  let id=Math.max(0,...mos.map(m=>+m.id||0));const hj=hojeISO();const fe={};
-  const nr=subSelL.map(r=>{const pl=subPlano(r);const w=getW(r);const d=r.data||hj;fe[r.i]=oid;return {id:++id,sub:w.id,nome:w.nome,funcao:w.funcao||'',modo:pl.modo,dias:pl.q,dia:pl.p,un:'',desc:pl.modo==='trab'?(r.tipo||'Do Excel'):'',obra:oid,item:'',pago:Math.round(r.v*100)/100,pagoData:d,data:d}});
-  if(novos.length&&setSubs)setSubs(ts=>[...novos,...(ts||[])]);setMos(ms=>[...nr,...ms]);setSubFeitas(v=>({...v,...fe}));
-  setMsg(nr.length+' subcontratado(s) adicionado(s) a '+obN(oid)+(novos.length?' · '+novos.length+' novo(s) na lista de subcontratados':'')+' ✓');setTimeout(()=>setMsg(''),5000)};
- const ST={ok:['Encontrada',cfg.azul],talvez:['Mesmo valor, fornecedor diferente','#c27c0e'],falta:['Em falta',RED],sub:['Subcontratado','var(--mut)']};
+ const ST={ok:['Encontrada',cfg.azul],talvez:['Mesmo valor, fornecedor diferente','#c27c0e'],falta:['Em falta',RED],sub:['Subcontratado (ignorado)','var(--mut)']};
  return html`<${Modal} close=${close} wide=${820}>
-  <div className='flex items-start justify-between gap-3 mb-3'><div><h3 className='font-bold text-lg'>Comparar com Excel</h3><div className='text-xs mut'>Põe o Excel com as faturas (nome, tipo e preço). Mostro as que ainda não estão na app. Os subcontratados podes pô-los diretamente numa obra.</div></div><button className='text-2xl px-2' onClick=${close} aria-label='Fechar'>×</button></div>
+  <div className='flex items-start justify-between gap-3 mb-3'><div><h3 className='font-bold text-lg'>Comparar com Excel</h3><div className='text-xs mut'>Põe o Excel com as faturas (nome, tipo e preço). Mostro as que ainda não estão na app. Os subcontratados são ignorados.</div></div><button className='text-2xl px-2' onClick=${close} aria-label='Fechar'>×</button></div>
   <label className='btn2 inline-flex items-center gap-2 cursor-pointer'><input type='file' accept='.xlsx,.xls,.csv,.ods' style=${{display:'none'}} onChange=${e=>{abrir(e.target.files&&e.target.files[0]);e.target.value=''}}/>${busy?'A ler…':nomeF?'Trocar ficheiro':'Escolher ficheiro Excel'}</label>${nomeF&&html`<span className='text-sm mut ml-2'>${nomeF}</span>`}
   ${err&&html`<div className='text-sm mt-2' style=${{color:RED}}>${err}</div>`}
   ${rows&&C&&html`<div className='mt-4'>
@@ -570,20 +544,10 @@ function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs
     </div>
     <div className='flex flex-wrap items-center gap-3 mt-2 text-xs'><button className='underline' onClick=${()=>setSelX(v=>{const n={...v};naApp.forEach(r=>n[r.m.id]=true);return n})}>Marcar todas</button><button className='underline' onClick=${()=>setSelX(v=>{const n={...v};naApp.forEach(r=>n[r.m.id]=false);return n})}>Desmarcar todas</button>${msg&&html`<span className='font-semibold' style=${{color:cfg.azul}}>${msg}</span>`}</div>
    </div>`}
-   ${ver==='sub'&&subRows.length>0&&html`<div className='rounded-xl p-3 mt-3' style=${{background:'var(--inp)'}}>
-    <div className='text-sm font-semibold mb-1'>Adicionar os subcontratados escolhidos a uma obra</div>
-    <div className='text-xs mut mb-2'>Cada um fica na obra em Subcontratados, já pago, da forma como costuma trabalhar: ao dia (ex.: 1200 € a 100 €/dia = 12 dias) ou por trabalho. Podes mudar em cada linha. Os que já parecem estar numa obra vêm desmarcados, mas podes marcá-los na mesma.</div>
-    <div className='flex flex-wrap items-center gap-2'>
-     <select className='inp' style=${{flex:'1 1 200px',minWidth:0}} value=${obDest} onChange=${e=>{setObDest(e.target.value);try{localStorage.setItem('hc-xc-obra',e.target.value)}catch(_){}}}><option value=''>— Escolher obra —</option>${obL.map(o=>html`<option key=${o.id} value=${o.id}>${obN(o.id)}</option>`)}</select>
-     <button className='btn' disabled=${!obDest||!subSelL.length} style=${{opacity:!obDest||!subSelL.length?.5:1}} onClick=${addSubs}>Adicionar ${subSelL.length} à obra</button>
-    </div>
-    <div className='flex flex-wrap items-center gap-3 mt-2 text-xs'><button className='underline' onClick=${()=>setSubSel(v=>{const n={...v};subRows.forEach(r=>n[r.i]=true);return n})}>Marcar todas</button><button className='underline' onClick=${()=>setSubSel(v=>{const n={...v};subRows.forEach(r=>n[r.i]=false);return n})}>Desmarcar todas</button>${msg&&html`<span className='font-semibold' style=${{color:cfg.azul}}>${msg}</span>`}</div>
-   </div>`}
    ${ver==='falta'&&falta.length>0&&html`<div className='flex flex-wrap items-center justify-between gap-2 mt-3'><span className='text-sm'>Faltam <b>${falta.length}</b> faturas · <b style=${{color:RED}}>${eur(somaF)}</b></span><span className='flex items-center gap-2'>${msg&&html`<span className='text-xs font-semibold' style=${{color:cfg.azul}}>${msg}</span>`}<button className='btn2' onClick=${copiar}>Copiar lista</button></span></div>`}
    <div className='mt-2' style=${{maxHeight:'45vh',overflow:'auto'}}>${L.map(r=>html`<div key=${r.i} className='flex flex-wrap items-center gap-2 py-2 text-sm' style=${{borderTop:'1px solid var(--bd)'}}>
-    ${r.st==='sub'&&!subFeitas[r.i]&&html`<input type='checkbox' style=${{width:18,height:18}} checked=${!!subIsSel(r)} onChange=${e=>{const c=e.target.checked;setSubSel(v=>({...v,[r.i]:c}))}} aria-label='Escolher este subcontratado'/>`}
     ${r.m&&r.st==='ok'&&html`<input type='checkbox' style=${{width:18,height:18}} checked=${!!isSel(r)} onChange=${e=>{const c=e.target.checked;setSelX(v=>({...v,[r.m.id]:c}))}} aria-label='Escolher esta fatura'/>`}
-    <div className='flex-1 min-w-0'><b>${r.nome||'—'}</b>${r.tipo?html` <span className='mut'>· ${r.tipo}</span>`:''}${r.st==='sub'&&(()=>{const pl=subPlano(r);return html`<div className='flex flex-wrap items-center gap-2 mt-1 text-xs'><span className='mut'>${pl.w?'Subcontratado: '+pl.w.nome:'Novo subcontratado'}</span><select className='inp' style=${{padding:'2px 6px',fontSize:12,width:'auto'}} value=${pl.modo} onChange=${e=>{const v=e.target.value;setSubModo(m=>({...m,[r.i]:v}))}}><option value='dia'>Ao dia</option><option value='hora'>À hora</option><option value='trab'>Por trabalho</option></select><b style=${{color:pl.erro?RED:'inherit'}}>${planoTxt(pl)}</b></div>`})()}${r.st==='sub'&&html`<div className='text-xs mut'>${r.data?fdate(r.data)+' · ':''}${(()=>{const x=subEx(r);if(!x)return 'Ainda não está em nenhuma obra';const oid=typeof x==='number'?x:x.obra;return html`<b style=${{color:cfg.azul}}>✓ Na obra: ${obN(oid)}</b>`})()}</div>`}${r.m&&html`<div className='text-xs mut'>Na app: ${r.m.forn||'—'} · ${fdate(r.m.data)} · sem IVA ${eurS(num(r.m.qtd)*num(r.m.preco))} · com IVA ${eurS(matTot(r.m))}${(()=>{const cur=(mats.find(x=>x.id===r.m.id)||r.m);return cur.obra?html` · <b style=${{color:movidas[r.m.id]?cfg.azul:'inherit'}}>${movidas[r.m.id]?'✓ ':''}Obra: ${obN(cur.obra)}</b>`:cur.despFixa||cur.fixa?' · Despesa fixa':' · Sem obra'})()}</div>`}</div>
+    <div className='flex-1 min-w-0'><b>${r.nome||'—'}</b>${r.tipo?html` <span className='mut'>· ${r.tipo}</span>`:''}${r.m&&html`<div className='text-xs mut'>Na app: ${r.m.forn||'—'} · ${fdate(r.m.data)} · sem IVA ${eurS(num(r.m.qtd)*num(r.m.preco))} · com IVA ${eurS(matTot(r.m))}${(()=>{const cur=(mats.find(x=>x.id===r.m.id)||r.m);return cur.obra?html` · <b style=${{color:movidas[r.m.id]?cfg.azul:'inherit'}}>${movidas[r.m.id]?'✓ ':''}Obra: ${obN(cur.obra)}</b>`:cur.despFixa||cur.fixa?' · Despesa fixa':' · Sem obra'})()}</div>`}</div>
     <b className='whitespace-nowrap'>${eur(r.v)}</b><span className='text-xs font-semibold' style=${{color:ST[r.st][1],minWidth:90,textAlign:'right'}}>${ST[r.st][0]}</span>
     ${r.st==='falta'&&(criadas[r.i]?html`<span className='text-xs font-semibold' style=${{color:cfg.azul}}>✓ criada</span>`:html`<button className='btn2' style=${{padding:'4px 10px'}} title='Cria uma fatura com este nome e valor (com IVA 23%)' onClick=${()=>criar(r)}>+ Criar</button>`)}</div>`)}
     ${!L.length&&html`<div className='text-sm mut text-center py-6'>${ver==='falta'?'Não falta nenhuma fatura 🎉':'Nada aqui.'}</div>`}</div>
@@ -592,7 +556,7 @@ function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs
 const FATKEEP=new Set();
 const fatValTxt=m=>{const L=num(m.qtd)*num(m.preco);return [matTot(m),L,L*num(m.iva)/100].map(v=>{const a=(Math.round(v*100)/100).toFixed(2);const [i,d]=a.split('.');const pt=i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');return [a,i+','+d,pt+','+d,i.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+','+d].join(' ')}).join(' ')};
 const fatMatch=(m,q,extra)=>{const t=String(q||'').trim().toLowerCase();if(!t)return true;const base=((m.artigo||'')+' '+(m.forn||'')+' '+(m.nf||'')+' '+(extra||'')).toLowerCase();if(base.includes(t))return true;const n=t.replace(/€/g,'').replace(/\s+/g,' ').trim();if(/^[\d.,\s]+$/.test(n)&&/\d/.test(n)){const v=fatValTxt(m);return v.includes(n)||v.replace(/ /g,'').includes(n.replace(/ /g,''))}return false};
-function Faturas({mats,setMats,obras,cfg,orcs,mos=[],setMos,subs=[],setSubs}){
+function Faturas({mats,setMats,obras,cfg,orcs}){
  const [q,setQ]=useState('');const [fo,setFo]=useState(()=>{const f=(window.__hcFiltro||{}).fat;if(f){delete window.__hcFiltro.fat;return f.fo||''}return ''});const [st,setSt]=useState('');const [cp,setCp]=useState(false);const [xc,setXc]=useState(false);
  useEffect(()=>{FATKEEP.clear()},[q,fo,st]);
  const today=()=>new Date().toISOString().slice(0,10);
@@ -613,7 +577,7 @@ function Faturas({mats,setMats,obras,cfg,orcs,mos=[],setMos,subs=[],setSubs}){
    <div className='flex flex-wrap gap-2 mt-3 justify-between items-center'><div className='text-sm mut'>${rows.length} faturas \u00b7 Total <b style=${{color:'var(--fg)'}}>${eur(rows.reduce((s,m)=>s+matTot(m),0))}</b></div>
    <div className='flex gap-2 flex-wrap'><${IB} ic="upl" t="Comparar com um Excel de faturas" txt="Excel" on=${()=>setXc(true)}/><${IB} ic=${cp?"check":"copy"} t="Copiar CSV" on=${()=>{copy(csv());setCp(true);setTimeout(()=>setCp(false),1500)}}/><${ImportBtn} obras=${obras.filter(o=>o.estado!=='Concluída')} onAdd=${r=>{const id=nid();setMats(ms=>[{id,...r,obra:r.obra||0,lido:'',criado:Date.now()},...ms])}}/><${IB} ic="plus" t="Nova fatura" pri=${true} txt="Fatura" on=${add}/></div></div><//>
   <${FornReler} mats=${mats} setMats=${setMats} cfg=${cfg}/>
-  ${xc&&html`<${XlsComparar} mats=${mats} setMats=${setMats} obras=${obras} mos=${mos} setMos=${setMos} subs=${subs} setSubs=${setSubs} cfg=${cfg} close=${()=>setXc(false)}/>`}
+  ${xc&&html`<${XlsComparar} mats=${mats} setMats=${setMats} obras=${obras} cfg=${cfg} close=${()=>setXc(false)}/>`}
   <${FatList} rows=${rows} obras=${obras} upd=${upd} del=${del} dup=${dup} cfg=${cfg} showObra=${true} orcs=${orcs}/>
   ${!rows.length&&html`<div className='text-sm mut text-center py-6'>Nenhuma fatura encontrada.</div>`}</div>`}
 const NEWMO=new Set();
@@ -848,7 +812,7 @@ function Trabalhadores({trabs,setTrabs,mos,setMos,obras,orcs,cfg}){
   <${SortList} cls=${'space-y-2'} items=${rows} k=${w=>w.id} onReorder=${a=>setTrabs(ts=>reorderSub(ts,x=>x.id,a.map(x=>x.id)))} render=${w=>html`<${TrabRow} key=${w.id} w=${w} upd=${upd} del=${del} mos=${mos} setMos=${setMos} obras=${obras} orcs=${orcs} cfg=${cfg}/>`}/>
   ${!rows.length&&html`<div className='text-sm mut text-center py-6'>${trabs.length?'Nenhum trabalhador encontrado.':'Ainda sem trabalhadores. Adiciona a tua equipa: assalariados, trabalhadores ao dia e subempreiteiros.'}</div>`}</div>`}
 /* subcontratados das obras: lista própria, separada dos Trabalhadores das despesas fixas */
-const subResumo=lb=>{if(!lb.length)return 'Sem registos';const d=lb.filter(r=>(r.modo||'dia')==='dia').reduce((s,r)=>s+num(r.dias),0);const f=lb.reduce((s,r)=>s+Math.max(0,moTot(r)-num(r.pago)),0);const dd=Math.round(d*100)/100;return lb.length+(lb.length===1?' registo':' registos')+(dd?' · '+dd+(dd===1?' dia':' dias'):'')+(f>0.005?' · em falta '+eurS(f):'')};
+const subResumo=lb=>{if(!lb.length)return 'Sem registos';const d=lb.filter(r=>(r.modo||'dia')==='dia').reduce((s,r)=>s+num(r.dias),0);const f=lb.reduce((s,r)=>s+Math.max(0,moTot(r)-num(r.pago)),0);return lb.length+(lb.length===1?' registo':' registos')+(d?' · '+d+(d===1?' dia':' dias'):'')+(f>0.005?' · em falta '+eurS(f):'')};
 const isSubReg=m=>!!m.sub||(!m.trab&&(m.modo!==undefined||'item' in m));
 function migrarSubs(mos,trabs,subs){const regs=mos.filter(m=>m.trab&&!m.sub&&(m.modo!==undefined||'item' in m));if(!regs.length)return null;
  const S=subs.slice();const map={};regs.forEach(r=>{if(map[r.trab])return;const w=trabs.find(t=>t.id===r.trab)||{nome:r.nome,funcao:r.funcao};const ex=S.find(x=>normTxt(x.nome||'')===normTxt(w.nome||''));if(ex){map[r.trab]=ex.id;return}const n={id:'s'+uid(),nome:w.nome||r.nome||'Sem nome',funcao:w.funcao||r.funcao||'',valorDia:num(w.valorDia)||num(r.dia),valorHora:num(w.valorHora),tel:w.tel||'',nif:w.nif||'',notas:'',ativo:true};S.push(n);map[r.trab]=n.id});
@@ -893,7 +857,7 @@ function EqTrab({k,nome,funcao,regs,setMos,orcs,o,cfg,fats=[]}){
  const R=regs.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(num(b.id)-num(a.id)));
  const dias=R.filter(r=>moModo(r)==='dia').reduce((s,r)=>s+num(r.dias),0),horas=R.filter(r=>moModo(r)==='hora').reduce((s,r)=>s+num(r.dias),0),ntrab=R.filter(r=>moModo(r)==='trab').length,nun=R.filter(r=>moModo(r)==='un').length;
  const tot=R.reduce((s,r)=>s+moBruto(r),0),emFat=R.filter(r=>r.fat).reduce((s,r)=>s+moBruto(r),0),pago=R.reduce((s,r)=>s+num(r.pago),0)+emFat,falta=Math.max(0,tot-pago);
- const r2=v=>Math.round(v*100)/100;const resumo=[dias?r2(dias)+(r2(dias)===1?' dia':' dias'):'',horas?r2(horas)+' h':'',ntrab?ntrab+(ntrab===1?' trabalho':' trabalhos'):'',nun?nun+' por unidade':''].filter(Boolean).join(' · ')||'sem registos';
+ const resumo=[dias?dias+(dias===1?' dia':' dias'):'',horas?horas+' h':'',ntrab?ntrab+(ntrab===1?' trabalho':' trabalhos'):'',nun?nun+' por unidade':''].filter(Boolean).join(' · ')||'sem registos';
  const ult=R[0]&&R[0].data;const zeros=R.filter(r=>!(moBruto(r)>0));
  const updR=(id,p)=>setMos(ms=>ms.map(m=>m.id===id?{...m,...p,...(p.pago!==undefined&&num(p.pago)>num(m.pago)?{pagoData:hojeISO()}:{})}:m));
  const pagarTudo=()=>{const ids=new Set(R.map(r=>r.id));setMos(ms=>ms.map(m=>ids.has(m.id)&&moTot(m)>num(m.pago)?{...m,pago:moTot(m),pagoData:hojeISO()}:m))};
@@ -920,7 +884,6 @@ function SubsLista({subs,setSubs,setMos,cfg}){const up=(id,p)=>{setSubs(ss=>ss.m
    <label className='flex items-center gap-2 text-sm' style=${{minHeight:38}}><input type='checkbox' checked=${w.ativo!==false} onChange=${e=>up(w.id,{ativo:e.target.checked})}/>Ativo</label>
    <div className='flex justify-end'><${ConfDel} t="Apagar" on=${()=>setSubs(ss=>ss.filter(x=>x.id!==w.id))}/></div></div>`}/></div>`}
 function ObraEquipa({o,mos,setMos,subs=[],setSubs,trabs=[],orcs,cfg,mats=[]}){
- useEffect(()=>{const bad=mos.filter(m=>m.obra===o.id&&isSubReg(m)&&moModo(m)==='dia'&&num(m.dias)>0&&num(m.dias)<1.5&&Math.abs(num(m.dias)*2-Math.round(num(m.dias)*2))>0.01);if(!bad.length)return;const ids=new Set(bad.map(m=>m.id));setMos(ms=>ms.map(m=>{if(!ids.has(m.id))return m;const t=Math.round(num(m.dias)*num(m.dia)*100)/100;return {...m,dias:1,dia:t}}))},[mos,o.id]);
  const fats=mats.filter(m=>m.obra===o.id&&!m.fixa).slice().sort((a,b)=>(b.data||'').localeCompare(a.data||''));
  const lab=mos.filter(m=>m.obra===o.id&&isSubReg(m));const eqP=mos.filter(m=>m.obra===o.id&&!isSubReg(m));const hj=hojeISO();
  const ativos=subs.filter(w=>w.ativo!==false);
@@ -955,7 +918,7 @@ function ObraEquipa({o,mos,setMos,subs=[],setSubs,trabs=[],orcs,cfg,mats=[]}){
  const pUn=preco!==''?num(preco):umPreco;const prev=pUn!=null&&nSel?nSel*nD*(modo==='trab'?1:num(qtd))*pUn:null;
  return html`<${Card} st=${true}>
   <div className='flex flex-wrap items-baseline justify-between gap-2 mb-3'><h3 className='font-bold'>Subcontratados</h3><span className='text-xs mut'>o custo entra no gasto desta obra</span></div>
-  <div className='grid grid-cols-2 md:grid-cols-4 gap-2 mb-4'>${[['Dias de trabalho',String(Math.round(dT*100)/100)],['Custo total',eur(tB)],['Pago',eur(pT+tF),cfg.azul],['Em falta',eur(Math.max(0,tT-pT)),tT-pT>0.005?RED:null]].map(a=>html`<div key=${a[0]} className='rounded-xl p-3' style=${{background:'var(--inp)'}}><div className='text-[11px] mut'>${a[0]}</div><div className='font-extrabold text-lg' style=${{color:a[2]||'var(--fg)'}}>${a[1]}</div></div>`)}</div>
+  <div className='grid grid-cols-2 md:grid-cols-4 gap-2 mb-4'>${[['Dias de trabalho',String(dT)],['Custo total',eur(tB)],['Pago',eur(pT+tF),cfg.azul],['Em falta',eur(Math.max(0,tT-pT)),tT-pT>0.005?RED:null]].map(a=>html`<div key=${a[0]} className='rounded-xl p-3' style=${{background:'var(--inp)'}}><div className='text-[11px] mut'>${a[0]}</div><div className='font-extrabold text-lg' style=${{color:a[2]||'var(--fg)'}}>${a[1]}</div></div>`)}</div>
   ${tF>0&&html`<div className='text-xs mut -mt-2 mb-4'>${eur(tF)} deste valor está ligado a faturas e só conta uma vez (na fatura).</div>`}
   <div className='rounded-xl p-3 mb-4' style=${{border:'1px solid var(--bd)'}}>
    <div className='text-sm font-bold mb-2'>Registar</div>
@@ -1347,7 +1310,7 @@ return html`<div className='space-y-4'><div className='flex flex-wrap items-cent
 <${ObSec} id=${o.id+'-fat'} t=${'Faturas e despesas'} sum=${all.length+(all.length===1?' fatura':' faturas')+(pend>0?' · por pagar '+eurS(pend):' · tudo pago')} val=${eur(sm)} valC=${null}><${Card} st=${true}><div className='flex flex-wrap gap-2 items-center mb-3'><h3 className='font-bold mr-2'>Faturas e despesas</h3><input className='inp' style=${{flex:'1 1 150px',maxWidth:220}} placeholder='Pesquisar\u2026' value=${q} onChange=${e=>setQ(e.target.value)}/><select className='inp' style=${{flex:'1 1 130px',maxWidth:170}} value=${cat} onChange=${e=>setCat(e.target.value)}><option value=''>Todas categorias</option>${CATS.map(c=>html`<option key=${c}>${c}</option>`)}</select><div className='flex-1'></div><${IB} ic=${cp?"check":"copy"} t="Copiar CSV" on=${()=>{copy(csv());setCp(true);setTimeout(()=>setCp(false),1500)}}/><${ImportBtn} onAdd=${r=>{const id=Math.max(0,...mats.map(m=>m.id))+1;NEWIDS.add(id);setMats([{id,...r,obra:o.id},...mats])}}/><${IB} ic="plus" t="Nova despesa" pri=${true} txt="Despesa" on=${add}/></div>
 <${FatList} rows=${rows} obras=${obras} upd=${upd} del=${delF} dup=${dupF} cfg=${cfg} showObra=${false} orcs=${orcs}/>
 ${!rows.length&&html`<div className='text-sm mut py-3'>Sem faturas ou despesas para esta obra.</div>`}<div className='flex flex-wrap justify-end gap-x-6 gap-y-1 mt-4 text-sm'><span className='mut'>L\u00edquido <b style=${{color:'var(--fg)'}}>${eur(S(net,rows))}</b></span><span className='mut'>IVA <b style=${{color:'var(--fg)'}}>${eur(S(vat,rows))}</b></span><span className='mut'>Pago <b style=${{color:cfg.azul}}>${eur(S(matTot,rows.filter(m=>m.pago)))}</b></span><span className='mut'>Pendente <b style=${{color:'var(--neg)'}}>${eur(S(matTot,rows.filter(m=>!m.pago)))}</b></span><span className='font-extrabold text-base'>Total ${eur(S(matTot,rows))}</span></div><//><//>
-<${ObSec} id=${o.id+'-eq'} t=${'Subcontratados'} sum=${subResumo(mos.filter(m=>m.obra===o.id&&isSubReg(m)))} val=${eur(mos.filter(m=>m.obra===o.id&&isSubReg(m)).reduce((s,r)=>s+moTot(r),0))} valC=${null}><${ObraEquipa} o=${o} mos=${mos} setMos=${setMos} subs=${subs} setSubs=${setSubs} trabs=${trabs} orcs=${orcs} cfg=${cfg} mats=${mats}/><//>
+<${ObSec} id=${o.id+'-eq'} t=${'Subcontratados'} sum=${subResumo(mos.filter(m=>m.obra===o.id&&isSubReg(m)))}} val=${eur(mos.filter(m=>m.obra===o.id&&isSubReg(m)).reduce((s,r)=>s+moTot(r),0))} valC=${null}><${ObraEquipa} o=${o} mos=${mos} setMos=${setMos} subs=${subs} setSubs=${setSubs} trabs=${trabs} orcs=${orcs} cfg=${cfg} mats=${mats}/><//>
 <${ObSec} id=${o.id+'-tar'} t=${'Execução, tarefas e notas'} sum=${ex.toFixed(0)+'% feito · '+tk.filter(t=>t.ok).length+' de '+tk.length+' tarefas'} val=${null} valC=${null}><${Card} st=${true}><h3 className='font-bold mb-2'>Execução e tarefas · ${ex.toFixed(0)}%</h3><${XBar} p=${ex} c=${overdue(o)>0?RED:cfg.azul}/><${PrazoBar} o=${o} cfg=${cfg}/><div className='mt-3 grid md:grid-cols-2 gap-x-6 gap-y-1'>${tk.map(t=>html`<label key=${t.id} className='flex items-center gap-2 text-sm'><input type='checkbox' checked=${t.ok} onChange=${()=>setTars(tars.map(x=>x.id===t.id?{...x,ok:!x.ok}:x))}/>${t.txt}</label>`)}</div>${!tk.length&&html`<div className='text-sm mut mt-2'>Sem tarefas. Adiciona na aba Tarefas.</div>`}<h3 className='font-bold mt-5 mb-2'>Notas</h3><${NoteBox} rows=${4} ph='Notas da obra…' value=${o.notas||''} onSave=${v=>setObras(os=>os.map(x=>x.id===o.id?{...x,notas:v}:x))}/><//><//></div>`}
 const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function Ver({go}){return html`<button className='text-xs font-semibold' style=${{color:'var(--blue)'}} onClick=${go}>Ver detalhes →</button>`}
@@ -2407,11 +2370,6 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','pedidos','fat','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-02c';
-function NovaVersao(){const [nova,setNova]=useState(false);
- useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
- if(!nova)return null;
- return html`<button onClick=${()=>location.reload()} style=${{position:'fixed',left:'50%',transform:'translateX(-50%)',bottom:86,zIndex:9999,background:'var(--blue)',color:'#fff',border:'none',borderRadius:999,padding:'10px 18px',fontWeight:700,boxShadow:'0 6px 20px rgba(0,0,0,.25)'}}>Há uma versão nova da app · Atualizar</button>`}
 function App(){
  const [cfg,setCfg]=useState(loadCfg);
  const [tab,setTab0]=useState('dash');const setTab=k=>{window.__hcPastaAberta='';if(k==='mo'){window.__hcFiltro={fixas:{sub:'trab'}};k='fixas'}setTab0(k);setDet(0);setOrcDet('');setMais(false)};const openObra=id=>{setTab0('obras');setDet(id)};const [open,setOpen]=useState(false);
@@ -2473,7 +2431,7 @@ function App(){
  const gasto=id=>mats.filter(m=>m.obra===id).reduce((s,m)=>s+matTot(m),0)+mos.filter(m=>m.obra===id).reduce((s,m)=>s+moTot(m),0);
  const side=cfg.menu==='lateral';
  const gear=html`<button onClick=${()=>setOpen(true)} className="flex items-center gap-2 text-sm font-semibold px-3 py-2 rounded-lg" style=${{border:'1px solid var(--bd)',color:'var(--fg)'}}><${Ic} d=${IC.set} s=${18}/><span>Personalizar</span></button>`;
- return html`<div className="min-h-screen"><${NovaVersao}/>
+ return html`<div className="min-h-screen">
   ${side&&html`<aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-60 flex-col blk z-30" style=${{paddingTop:'env(safe-area-inset-top,0px)'}}>
    <div className="stripes absolute right-0 top-0 bottom-0 w-1.5"></div>
    <div className="h-[3px] gline"></div><div className="p-6 flex items-center gap-3"><img src=${LOGO} alt="HC" className="logo" style=${{width:44,height:58}}/><div className="min-w-0"><div className="text-[10px] uppercase tracking-[.22em] mut">Gestão de obras</div><div className="font-extrabold text-base leading-tight mt-0.5">${cfg.empresa}</div></div></div>
@@ -2494,7 +2452,7 @@ function App(){
    ${tab==='orc'&&orcDet&&orcs.find(o=>o.id===orcDet)&&html`<${OrcPage} pastas=${pastas} PA=${P} soltar=${soltarObra} orc=${orcs.find(o=>o.id===orcDet)} orcs=${orcs} setOrcs=${setOrcs} obras=${obras} setObras=${setObras} base=${base} setBase=${setBase} cfg=${V} back=${()=>setOrcDet('')} openOrc=${openOrc} goBase=${()=>setTab('base')}/>`}
    ${tab==='base'&&html`<${Base} base=${base} setBase=${setBase} cfg=${V}/>`}
    ${tab==='tar'&&html`<${Tarefas} tars=${tars} setTars=${setTars} obras=${obras} cfg=${V}/>`}
-   ${tab==='fat'&&html`<${Faturas} mats=${mats} setMats=${setMats} obras=${obras} cfg=${V} orcs=${orcs} mos=${mos} setMos=${setMos} subs=${subs} setSubs=${setSubs}/>`}
+   ${tab==='fat'&&html`<${Faturas} mats=${mats} setMats=${setMats} obras=${obras} cfg=${V} orcs=${orcs}/>`}
    ${tab==='pedidos'&&html`<${Pedidos} cfg=${V} criarDePedido=${criarDePedido} onCount=${setPedNovos}/>`}
    ${tab==='fixas'&&html`<${Fixas} fixas=${fixas} setFixas=${setFixas} cfg=${V} mats=${mats} setMats=${setMats} trabs=${trabs} setTrabs=${setTrabs} fxl=${fxl} setFxl=${setFxl} mos=${mos} setMos=${setMos} obras=${obras} orcs=${orcs}/>`}
    ${tab==='cofre'&&html`<${Cofre} blob=${cofre} setBlob=${setCofre} cfg=${V}/>`}
