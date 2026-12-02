@@ -512,6 +512,14 @@ function xcComparar(dados,C,mats){const usadas=new Set();const out=[];
   m=mats.find(m=>!usadas.has(m.id)&&valOk(m));if(m){usadas.add(m.id);out.push({i,nome,tipo,v,st:'talvez',m});return}
   out.push({i,nome,tipo,v,st:'falta'})});
  return out}
+const moJuntar=(lista,base,oid)=>{const r2=v=>Math.round(v*100)/100;const fd=d=>d?d.split('-').reverse().join('/'):'';
+ const grupos={};const outros=[];lista.forEach(r=>{const m=moModo(r);if((m==='dia'||m==='hora')&&!r.fat){const k=r.sub+'|'+m+'|'+r2(num(r.dia))+'|'+(r.item||'');(grupos[k]=grupos[k]||[]).push(r)}else outros.push(r)});
+ const upd={};const novos=[...outros];
+ Object.values(grupos).forEach(G=>{const q=r2(G.reduce((s,r)=>s+num(r.dias),0)),pg=r2(G.reduce((s,r)=>s+num(r.pago),0));const ds=G.map(r=>r.data).filter(Boolean).sort();
+  const ex=base.find(m=>m.obra===oid&&m.sub===G[0].sub&&moModo(m)===moModo(G[0])&&!m.fat&&r2(num(m.dia))===r2(num(G[0].dia))&&(m.item||'')===(G[0].item||'')&&!upd[m.id]);
+  if(ex){const all=[ex.data,...ds].filter(Boolean).sort();upd[ex.id]={dias:r2(num(ex.dias)+q),pago:r2(num(ex.pago)+pg),data:all[all.length-1]||ex.data,pagoData:G[0].pagoData||ex.pagoData}}
+  else novos.push({...G[0],dias:q,pago:pg,data:ds[ds.length-1]||G[0].data,desc:ds.length>1?'De '+fd(ds[0])+' a '+fd(ds[ds.length-1]):(G[0].desc||'')})});
+ return {novos,upd}};
 function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs}){
  const [selX,setSelX]=useState({});const [obDest,setObDest]=useState(()=>{try{return localStorage.getItem('hc-xc-obra')||''}catch(e){return ''}});const [movidas,setMovidas]=useState({});
  const [rows,setRows]=useState(null);const [C,setC]=useState(null);const [err,setErr]=useState('');const [busy,setBusy]=useState(false);const [nomeF,setNomeF]=useState('');const [ver,setVer]=useState('falta');const [msg,setMsg]=useState('');const [criadas,setCriadas]=useState({});
@@ -536,7 +544,6 @@ function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs
   let p=modo==='dia'?(num(w&&w.valorDia)||(u&&u.modo==='dia'?num(u.dia):0)):modo==='hora'?(num(w&&w.valorHora)||(u&&u.modo==='hora'?num(u.dia):0)):0;
   if((modo==='dia'||modo==='hora')&&!(p>0))return {modo,q:1,p:Math.round(r.v*100)/100,w};
   if(modo==='trab')return {modo,q:1,p:Math.round(r.v*100)/100,w};
-  const q=r.v/p;if(Math.abs(q-Math.round(q))<0.01&&Math.round(q)>=1)return {modo,q:Math.round(q),p,w};
   if(r.v<=p*1.5)return {modo,q:1,p:Math.round(r.v*100)/100,w};
   return {modo:'trab',q:1,p:Math.round(r.v*100)/100,w,auto:1}};
  const planoTxt=pl=>pl.erro?(pl.modo==='dia'?'Ao dia, mas sem preço/dia definido':'À hora, mas sem preço/hora definido'):pl.modo==='trab'?'Por trabalho':pl.modo==='dia'?'Ao dia: '+pl.q+(pl.q===1?' dia':' dias')+' × '+eurS(pl.p):'À hora: '+pl.q+' h × '+eurS(pl.p);
@@ -551,7 +558,7 @@ function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs
   const getW=r=>{let w=subDe(r.nome,S);if(!w){w={id:'s'+uid(),nome:String(r.nome||'Sem nome').trim(),funcao:r.tipo||'',valorDia:0,valorHora:0,tel:'',nif:'',notas:'',ativo:true};S.unshift(w);novos.push(w)}return w};
   let id=Math.max(0,...mos.map(m=>+m.id||0));const hj=hojeISO();const fe={};
   const nr=subSelL.map(r=>{const pl=subPlano(r);const w=getW(r);const d=r.data||hj;fe[r.i]=oid;return {id:++id,sub:w.id,nome:w.nome,funcao:w.funcao||'',modo:pl.modo,dias:pl.q,dia:pl.p,un:'',desc:pl.modo==='trab'?(r.tipo||'Do Excel'):'',obra:oid,item:'',pago:Math.round(r.v*100)/100,pagoData:d,data:d}});
-  if(novos.length&&setSubs)setSubs(ts=>[...novos,...(ts||[])]);setMos(ms=>[...nr,...ms]);setSubFeitas(v=>({...v,...fe}));
+  if(novos.length&&setSubs)setSubs(ts=>[...novos,...(ts||[])]);setMos(ms=>{const J=moJuntar(nr,ms,oid);return [...J.novos,...ms.map(m=>J.upd[m.id]?{...m,...J.upd[m.id]}:m)]});setSubFeitas(v=>({...v,...fe}));
   setMsg(nr.length+' subcontratado(s) adicionado(s) a '+obN(oid)+(novos.length?' · '+novos.length+' novo(s) na lista de subcontratados':'')+' ✓');setTimeout(()=>setMsg(''),5000)};
  const ST={ok:['Encontrada',cfg.azul],talvez:['Mesmo valor, fornecedor diferente','#c27c0e'],falta:['Em falta',RED],sub:['Subcontratado','var(--mut)']};
  return html`<${Modal} close=${close} wide=${820}>
@@ -572,7 +579,7 @@ function XlsComparar({mats,setMats,cfg,close,obras,mos=[],setMos,subs=[],setSubs
    </div>`}
    ${ver==='sub'&&subRows.length>0&&html`<div className='rounded-xl p-3 mt-3' style=${{background:'var(--inp)'}}>
     <div className='text-sm font-semibold mb-1'>Adicionar os subcontratados escolhidos a uma obra</div>
-    <div className='text-xs mut mb-2'>Cada um fica na obra em Subcontratados, já pago, da forma como costuma trabalhar: ao dia (ex.: 1200 € a 100 €/dia = 12 dias) ou por trabalho. Podes mudar em cada linha. Os que já parecem estar numa obra vêm desmarcados, mas podes marcá-los na mesma.</div>
+    <div className='text-xs mut mb-2'>Cada um fica na obra em Subcontratados, já pago, da forma como costuma trabalhar: ao dia (cada linha até ~1,5× o preço/dia conta como 1 dia; valores maiores entram como trabalho) ou por trabalho. Podes mudar em cada linha. Os que já parecem estar numa obra vêm desmarcados, mas podes marcá-los na mesma.</div>
     <div className='flex flex-wrap items-center gap-2'>
      <select className='inp' style=${{flex:'1 1 200px',minWidth:0}} value=${obDest} onChange=${e=>{setObDest(e.target.value);try{localStorage.setItem('hc-xc-obra',e.target.value)}catch(_){}}}><option value=''>— Escolher obra —</option>${obL.map(o=>html`<option key=${o.id} value=${o.id}>${obN(o.id)}</option>`)}</select>
      <button className='btn' disabled=${!obDest||!subSelL.length} style=${{opacity:!obDest||!subSelL.length?.5:1}} onClick=${addSubs}>Adicionar ${subSelL.length} à obra</button>
@@ -895,6 +902,8 @@ function EqTrab({k,nome,funcao,regs,setMos,orcs,o,cfg,fats=[]}){
  const tot=R.reduce((s,r)=>s+moBruto(r),0),emFat=R.filter(r=>r.fat).reduce((s,r)=>s+moBruto(r),0),pago=R.reduce((s,r)=>s+num(r.pago),0)+emFat,falta=Math.max(0,tot-pago);
  const r2=v=>Math.round(v*100)/100;const resumo=[dias?r2(dias)+(r2(dias)===1?' dia':' dias'):'',horas?r2(horas)+' h':'',ntrab?ntrab+(ntrab===1?' trabalho':' trabalhos'):'',nun?nun+' por unidade':''].filter(Boolean).join(' · ')||'sem registos';
  const ult=R[0]&&R[0].data;const zeros=R.filter(r=>!(moBruto(r)>0));
+ const podeJuntar=(()=>{const c={};R.forEach(r=>{const m=moModo(r);if((m==='dia'||m==='hora')&&!r.fat){const k=m+'|'+r2(num(r.dia))+'|'+(r.item||'');c[k]=(c[k]||0)+1}});return Object.values(c).some(n=>n>1)})();
+ const juntar=()=>{const ids=new Set(R.filter(r=>(moModo(r)==='dia'||moModo(r)==='hora')&&!r.fat).map(r=>r.id));setMos(ms=>{const L=ms.filter(m=>ids.has(m.id)).map(m=>({...m}));const J=moJuntar(L,[],o.id);return [...J.novos.map(n=>({...n,id:n.id})),...ms.filter(m=>!ids.has(m.id))]})};
  const updR=(id,p)=>setMos(ms=>ms.map(m=>m.id===id?{...m,...p,...(p.pago!==undefined&&num(p.pago)>num(m.pago)?{pagoData:hojeISO()}:{})}:m));
  const pagarTudo=()=>{const ids=new Set(R.map(r=>r.id));setMos(ms=>ms.map(m=>ids.has(m.id)&&moTot(m)>num(m.pago)?{...m,pago:moTot(m),pagoData:hojeISO()}:m))};
  return html`<div className='card' style=${{padding:0}}>
@@ -904,7 +913,7 @@ function EqTrab({k,nome,funcao,regs,setMos,orcs,o,cfg,fats=[]}){
    <div className='text-right'><div className='font-bold'>${eur(tot)}</div><div className='text-xs font-semibold' style=${{color:falta>0.005?RED:cfg.azul}}>${falta>0.005?'Em falta '+eurS(falta):'Tudo pago'}</div></div><span className='mut'>${x?'▴':'▾'}</span></button>
   ${x&&html`<div style=${{padding:'12px 14px',borderTop:'1px solid var(--bd)'}}>
    <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3'>${[['Registos',resumo],['Total',eur(tot)],['Pago'+(emFat?' (inclui faturas)':''),eur(pago),cfg.azul],['Em falta',eur(falta),falta>0.005?RED:null]].map(a=>html`<div key=${a[0]} className='rounded-xl p-2.5' style=${{background:'var(--inp)'}}><div className='text-[11px] mut'>${a[0]}</div><div className='font-bold' style=${{color:a[2]||'var(--fg)'}}>${a[1]}</div></div>`)}</div>
-   <div className='flex flex-wrap gap-2 mb-3 items-center'><button className='btn2' onClick=${()=>setCal(!cal)}>${cal?'Esconder calendário':'Ver calendário'}</button>${falta>0.005&&html`<button className='btn' onClick=${pagarTudo}>Pagar tudo (${eurS(falta)})</button>`}${zeros.length>0&&html`<${ConfTxt} t=${'Apagar os '+zeros.length+' registos a 0 €'} on=${()=>{const ids=new Set(zeros.map(r=>r.id));setMos(ms=>ms.filter(m=>!ids.has(m.id)))}}/>`}<div className='flex-1'></div><${ConfTxt} t=${'Apagar todos ('+R.length+')'} on=${()=>{const ids=new Set(R.map(r=>r.id));setMos(ms=>ms.filter(m=>!ids.has(m.id)))}}/></div>
+   <div className='flex flex-wrap gap-2 mb-3 items-center'><button className='btn2' onClick=${()=>setCal(!cal)}>${cal?'Esconder calendário':'Ver calendário'}</button>${falta>0.005&&html`<button className='btn' onClick=${pagarTudo}>Pagar tudo (${eurS(falta)})</button>`}${zeros.length>0&&html`<${ConfTxt} t=${'Apagar os '+zeros.length+' registos a 0 €'} on=${()=>{const ids=new Set(zeros.map(r=>r.id));setMos(ms=>ms.filter(m=>!ids.has(m.id)))}}/>`}${podeJuntar&&html`<button className='btn2' onClick=${juntar}>Juntar os dias com o mesmo preço</button>`}<div className='flex-1'></div><${ConfTxt} t=${'Apagar todos ('+R.length+')'} on=${()=>{const ids=new Set(R.map(r=>r.id));setMos(ms=>ms.filter(m=>!ids.has(m.id)))}}/></div>
    ${cal&&html`<div className='mb-3' style=${{maxWidth:360}}><${EqCal} regs=${R} cfg=${cfg}/></div>`}
    ${(()=>{const G=[['dia','Ao dia'],['hora','À hora'],['trab','Por trabalho'],['un','Por unidade']].map(([m,l])=>[m,l,R.filter(r=>moModo(r)===m)]).filter(g=>g[2].length);
     const qt=(m,L)=>m==='dia'?r2(L.reduce((s,r)=>s+num(r.dias),0))+' dias':m==='hora'?r2(L.reduce((s,r)=>s+num(r.dias),0))+' h':L.length+(L.length===1?' trabalho':' trabalhos');
@@ -2408,7 +2417,7 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','pedidos','fat','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-02e';
+const APP_VER='2026-12-02f';
 function NovaVersao(){const [nova,setNova]=useState(false);
  useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;
