@@ -524,8 +524,8 @@ function XlsComparar({mats,setMats,cfg,close,obras}){
  const copiar=()=>{const t=falta.map(r=>r.nome+(r.tipo?' · '+r.tipo:'')+' · '+eurS(r.v)).join('\n');try{navigator.clipboard.writeText(t);setMsg('Lista copiada.');setTimeout(()=>setMsg(''),2500)}catch(e){}};
  const L=R.filter(r=>ver==='todas'?true:r.st===ver);
  const obL=(obras||[]).filter(o=>o.estado!=='Concluída'||(+obDest===o.id));const obN=id=>{const o=(obras||[]).find(o=>o.id===+id);return o?(o.cliente||o.nome||('Obra '+o.id)):''};
- const isSel=r=>r.m&&r.st==='ok'&&(selX[r.m.id]!==undefined?selX[r.m.id]:true);
- const naApp=L.filter(r=>r.m&&r.st==='ok');const selL=naApp.filter(isSel);
+ const isSel=r=>r.m&&(selX[r.m.id]!==undefined?selX[r.m.id]:r.st==='ok');
+ const naApp=L.filter(r=>r.m&&(r.st==='ok'||r.st==='talvez'));const selL=naApp.filter(isSel);
  const mover=()=>{const id=+obDest;if(!id||!selL.length)return;const ids=new Set(selL.map(r=>r.m.id));setMats(ms=>ms.map(m=>ids.has(m.id)?{...m,obra:id,obraAuto:0,despFixa:0,fixa:'',item:'',itemAuto:0,itemSet:0}:m));setMovidas(v=>{const n={...v};ids.forEach(i=>n[i]=id);return n});setMsg(ids.size+' fatura(s) enviada(s) para '+obN(id)+' ✓');setTimeout(()=>setMsg(''),4000)};
  const ST={ok:['Encontrada',cfg.azul],talvez:['Mesmo valor, fornecedor diferente','#c27c0e'],falta:['Em falta',RED],sub:['Subcontratado (ignorado)','var(--mut)']};
  return html`<${Modal} close=${close} wide=${820}>
@@ -536,7 +536,7 @@ function XlsComparar({mats,setMats,cfg,close,obras}){
    <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>${colSel('nome','Coluna do nome')}${colSel('tipo','Coluna do tipo',true)}${colSel('val','Coluna do preço')}</div>
    <div className='text-xs mut mt-1'>Escolhi as colunas sozinho. Se alguma estiver errada, muda aqui.</div>
    <div className='grid grid-cols-2 md:grid-cols-4 gap-2 mt-3'>${[['falta','Em falta',cnt('falta'),RED],['talvez','A confirmar',cnt('talvez'),'#c27c0e'],['ok','Já na app',cnt('ok'),cfg.azul],['sub','Subcontratados',cnt('sub'),null]].map(a=>html`<button key=${a[0]} onClick=${()=>setVer(a[0])} className='rounded-xl p-3 text-left' style=${{background:'var(--inp)',border:'2px solid '+(ver===a[0]?(a[3]||'var(--fg)'):'transparent')}}><div className='text-[11px] mut'>${a[1]}</div><div className='font-extrabold text-xl' style=${{color:a[3]||'var(--fg)'}}>${a[2]}</div></button>`)}</div>
-   ${ver==='ok'&&naApp.length>0&&html`<div className='rounded-xl p-3 mt-3' style=${{background:'var(--inp)'}}>
+   ${(ver==='ok'||ver==='talvez')&&naApp.length>0&&html`<div className='rounded-xl p-3 mt-3' style=${{background:'var(--inp)'}}>
     <div className='text-sm font-semibold mb-2'>Enviar as faturas escolhidas para uma obra</div>
     <div className='flex flex-wrap items-center gap-2'>
      <select className='inp' style=${{flex:'1 1 200px',minWidth:0}} value=${obDest} onChange=${e=>{setObDest(e.target.value);try{localStorage.setItem('hc-xc-obra',e.target.value)}catch(_){}}}><option value=''>— Escolher obra —</option>${obL.map(o=>html`<option key=${o.id} value=${o.id}>${obN(o.id)}</option>`)}</select>
@@ -546,7 +546,7 @@ function XlsComparar({mats,setMats,cfg,close,obras}){
    </div>`}
    ${ver==='falta'&&falta.length>0&&html`<div className='flex flex-wrap items-center justify-between gap-2 mt-3'><span className='text-sm'>Faltam <b>${falta.length}</b> faturas · <b style=${{color:RED}}>${eur(somaF)}</b></span><span className='flex items-center gap-2'>${msg&&html`<span className='text-xs font-semibold' style=${{color:cfg.azul}}>${msg}</span>`}<button className='btn2' onClick=${copiar}>Copiar lista</button></span></div>`}
    <div className='mt-2' style=${{maxHeight:'45vh',overflow:'auto'}}>${L.map(r=>html`<div key=${r.i} className='flex flex-wrap items-center gap-2 py-2 text-sm' style=${{borderTop:'1px solid var(--bd)'}}>
-    ${r.m&&r.st==='ok'&&html`<input type='checkbox' style=${{width:18,height:18}} checked=${!!isSel(r)} onChange=${e=>{const c=e.target.checked;setSelX(v=>({...v,[r.m.id]:c}))}} aria-label='Escolher esta fatura'/>`}
+    ${r.m&&(r.st==='ok'||r.st==='talvez')&&html`<input type='checkbox' style=${{width:18,height:18}} checked=${!!isSel(r)} onChange=${e=>{const c=e.target.checked;setSelX(v=>({...v,[r.m.id]:c}))}} aria-label='Escolher esta fatura'/>`}
     <div className='flex-1 min-w-0'><b>${r.nome||'—'}</b>${r.tipo?html` <span className='mut'>· ${r.tipo}</span>`:''}${r.m&&html`<div className='text-xs mut'>Na app: ${r.m.forn||'—'} · ${fdate(r.m.data)} · sem IVA ${eurS(num(r.m.qtd)*num(r.m.preco))} · com IVA ${eurS(matTot(r.m))}${(()=>{const cur=(mats.find(x=>x.id===r.m.id)||r.m);return cur.obra?html` · <b style=${{color:movidas[r.m.id]?cfg.azul:'inherit'}}>${movidas[r.m.id]?'✓ ':''}Obra: ${obN(cur.obra)}</b>`:cur.despFixa||cur.fixa?' · Despesa fixa':' · Sem obra'})()}</div>`}</div>
     <b className='whitespace-nowrap'>${eur(r.v)}</b><span className='text-xs font-semibold' style=${{color:ST[r.st][1],minWidth:90,textAlign:'right'}}>${ST[r.st][0]}</span>
     ${r.st==='falta'&&(criadas[r.i]?html`<span className='text-xs font-semibold' style=${{color:cfg.azul}}>✓ criada</span>`:html`<button className='btn2' style=${{padding:'4px 10px'}} title='Cria uma fatura com este nome e valor (com IVA 23%)' onClick=${()=>criar(r)}>+ Criar</button>`)}</div>`)}
