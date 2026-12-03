@@ -11,6 +11,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="mobilia/layout.js"></script>
+<script src="mobilia/catalogo.js"></script>
 <style>
 :root{--blue:#0000DD;--bg:#f5f5f3;--card:#fff;--fg:#0a0a0a;--mut:#6b7280;--bd:#e6e6e1;--inp:#f7f7f5;--red:#dc2626;--gold:linear-gradient(90deg,#F4E4A8,#EED474 45%,#D7B558)}
 *{box-sizing:border-box;min-width:0}
@@ -44,6 +45,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
 .it img{width:54px;height:54px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bd)}
 .it .nm{font-weight:600;font-size:14px}.it .dm{font-size:12px;color:var(--mut)}.it .pr{text-align:right;font-weight:700;white-space:nowrap}
 .it.off{opacity:.42}.it.off .pr{text-decoration:line-through}
+.mdl{margin:4px 0 2px;font-size:13px;padding:6px 8px;max-width:100%}
 .tg{font-size:12px;color:var(--blue);background:none;border:0;padding:4px 0;cursor:pointer;font-weight:600}
 .tot{display:flex;justify-content:space-between;padding:6px 0;font-size:15px}.tot.big{font-size:20px;font-weight:800;border-top:2px solid var(--fg);margin-top:6px;padding-top:10px}
 .note{font-size:12px;color:var(--mut)}.empty{color:var(--mut);font-size:14px;padding:6px 0}
@@ -126,10 +128,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
  try{if(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase)sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:false}})}catch(e){}
  var $=function(i){return document.getElementById(i)};
  var imgs=[],casa='',divs=[],plans=[],off={};
- var MONT_PCT=0.08,MONT_MIN=90;
+ var BASE=JSON.parse(JSON.stringify(CAT)),DATA=window.MOB_BASE||{margem:0,itens:[],escolha:{}},escol={};
+ function margemDe(it){return it.margem===''||it.margem==null||isNaN(+it.margem)?(+DATA.margem||0):+it.margem}
+ function precoCli(it){return Math.round((+it.custo||0)*(1+margemDe(it)/100))}
+ function modelos(cat){return (DATA.itens||[]).filter(function(i){return i.cat===cat&&!i.oculto&&+i.w>0&&+i.d>0})}
+ function aplicar(){Object.keys(BASE).forEach(function(k){var L=modelos(k),id=escol[k]||(DATA.escolha||{})[k],m=L.filter(function(i){return i.id===id})[0]||L[0];
+   var c=CAT[k],b=BASE[k];if(!m){c.nome=b.nome;c.w=b.w;c.d=b.d;c.preco=b.preco;c.redonda=b.redonda;c.modelo=null;return}
+   escol[k]=m.id;c.nome=m.nome;c.w=Math.max(+m.w,+m.d)/100;c.d=Math.min(+m.w,+m.d)/100;if(k==='cama'){c.w=+m.w/100;c.d=+m.d/100}c.preco=precoCli(m);c.modelo=m.id;
+   if(k==='mesa'||k==='mesa_jantar')c.redonda=/Ø|redond/i.test(m.nome)&&Math.abs(m.w-m.d)<5;})}
+ function montPct(){return (DATA.montPct==null?8:+DATA.montPct)/100}function montMin(){return DATA.montMin==null?90:+DATA.montMin}
+ aplicar();
+ (async function(){if(!sb)return;try{var r=await sb.from('app_data').select('value').eq('key','mobcat-hc1').limit(1);var v=r&&r.data&&r.data[0]&&r.data[0].value;if(typeof v==='string')v=JSON.parse(v);if(v&&Array.isArray(v.itens)&&v.itens.length){DATA=v;escol={};aplicar();if(plans.length){relayout()}}}catch(e){}})();
+ function relayout(){plans=divs.map(function(d){return {d:d,items:M.layout(d)}});off={};rRooms()}
  function eur(v){return (Math.round(v*100)/100).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
  function m2(v){return (Math.round(v*100)/100).toLocaleString('pt-PT')}
  function num(v){var x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0}
+ function esc_(s){return esc(s)}
  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
  function show(n){['s1','s2','s3','s4','s5'].forEach(function(s,i){$(s).classList.toggle('hidden',i+1!==n)});window.scrollTo({top:0,behavior:'smooth'})}
  function fail(id,t){var e=$(id);e.textContent=t;e.style.display=t?'block':'none'}
@@ -180,7 +194,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
  $('back1').onclick=function(){show(1)};
  $('ver').onclick=function(){fail('err2','');var bad=divs.filter(function(d){return d.largura<1||d.comprimento<1||d.largura>30||d.comprimento>30});
   if(!divs.length)return fail('err2','Adicione pelo menos uma divisão.');if(bad.length)return fail('err2','Verifique as medidas de: '+bad.map(function(d){return d.nome}).join(', ')+'.');
-  plans=divs.map(function(d){return {d:d,items:M.layout(d)}});off={};rRooms();show(3)};
+  aplicar();relayout();show(3)};
 
  // ---------- 3. plantas ----------
  function svgRoom(p){var d=p.d,L=d.largura,Cc=d.comprimento,P=0.45,s=100,W=(L+2*P)*s,H=(Cc+2*P)*s,o='';
@@ -217,12 +231,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
   if(!p.items.length){html+='<p class="empty">'+(['wc','hall','lavandaria','varanda'].indexOf(d.tipo)>=0||d.tipo==='cozinha'?'Sem mobília solta para esta divisão.':'Não há espaço para os móveis do catálogo com estas medidas. Confirme as medidas.')+'</p>';card.innerHTML=html;w.appendChild(card);return}
   html+=svgRoom(p);
   grupos(p).forEach(function(gp){var c=CAT[gp.id],n=gp.idx.filter(function(i){return !off[pid(p,i)]}).length,tot=n*c.preco,isOff=n===0;
-   html+='<div class="it'+(isOff?' off':'')+'"><img src="mobilia/img/'+gp.id+'.webp" alt="" loading="lazy"><div><div class="nm">'+(gp.idx.length>1?gp.idx.length+' × ':'')+esc(c.nome)+'</div><div class="dm">'+Math.round(c.w*100)+' × '+Math.round(c.d*100)+' cm · '+eur(c.preco)+'/un.</div><button class="tg" data-p="'+plans.indexOf(p)+'" data-g="'+gp.id+'">'+(isOff?'Voltar a pôr':'Tirar')+'</button></div><div class="pr">'+eur(isOff?gp.idx.length*c.preco:tot)+'</div></div>'});
+   html+='<div class="it'+(isOff?' off':'')+'"><img src="mobilia/img/'+gp.id+'.webp" alt="" loading="lazy"><div><div class="nm">'+(gp.idx.length>1?gp.idx.length+' × ':'')+esc(c.nome)+'</div><div class="dm">'+Math.round(c.w*100)+' × '+Math.round(c.d*100)+' cm · '+eur(c.preco)+'/un.</div>'+(modelos(gp.id).length>1?'<select class="mdl" data-g="'+gp.id+'" aria-label="Escolher modelo">'+modelos(gp.id).map(function(m){return '<option value="'+m.id+'"'+(m.id===escol[gp.id]?' selected':'')+'>'+esc_(m.nome)+' — '+eur(precoCli(m))+'</option>'}).join('')+'</select>':'')+'<button class="tg" data-p="'+plans.indexOf(p)+'" data-g="'+gp.id+'">'+(isOff?'Voltar a pôr':'Tirar')+'</button></div><div class="pr">'+eur(isOff?gp.idx.length*c.preco:tot)+'</div></div>'});
   card.innerHTML=html;w.appendChild(card)});
+  [].slice.call(w.querySelectorAll('.mdl')).forEach(function(sel){sel.onchange=function(){escol[sel.dataset.g]=sel.value;aplicar();relayout()}});
   [].slice.call(w.querySelectorAll('.tg')).forEach(function(b){b.onclick=function(){var p=plans[+b.dataset.p],g=b.dataset.g,ids=p.items.map(function(it,i){return it.id===g?pid(p,i):null}).filter(Boolean),allOff=ids.every(function(k){return off[k]});ids.forEach(function(k){if(allOff)delete off[k];else off[k]=1});rRooms()}});
   rTots()}
  function linhas(){var L=[];plans.forEach(function(p){grupos(p).forEach(function(gp){var n=gp.idx.filter(function(i){return !off[pid(p,i)]}).length;if(n)L.push({div:p.d.nome,id:gp.id,qt:n,un:CAT[gp.id].preco,tot:n*CAT[gp.id].preco})})});return L}
- function contas(){var mob=linhas().reduce(function(s,l){return s+l.tot},0),mont=mob?Math.max(MONT_MIN,Math.round(mob*MONT_PCT)):0;return {mob:mob,mont:mont,tot:mob+mont}}
+ function contas(){var mob=linhas().reduce(function(s,l){return s+l.tot},0),mont=mob?Math.max(montMin(),Math.round(mob*montPct())):0;return {mob:mob,mont:mont,tot:mob+mont}}
  function rTots(){var c=contas();$('tots').innerHTML='<div class="tot"><span>Mobília</span><b>'+eur(c.mob)+'</b></div><div class="tot"><span>Entrega e montagem</span><b>'+eur(c.mont)+'</b></div><div class="tot big"><span>Total (IVA incluído)</span><span>'+eur(c.tot)+'</span></div>';$('quero').disabled=!c.mob;$('pdf').disabled=!c.mob}
  $('back2').onclick=function(){show(2)};
  $('quero').onclick=function(){show(4)};$('back3').onclick=function(){show(3)};
