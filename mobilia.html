@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mobilar a sua casa · HC Design & Construções</title>
+<meta name="description" content="Envie a planta da sua casa e veja logo a mobília para cada divisão, vista de cima, com orçamento indicativo e PDF.">
+<meta name="theme-color" content="#0000DD">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="mobilia/layout.js"></script>
+<style>
+:root{--blue:#0000DD;--bg:#f5f5f3;--card:#fff;--fg:#0a0a0a;--mut:#6b7280;--bd:#e6e6e1;--inp:#f7f7f5;--red:#dc2626;--gold:linear-gradient(90deg,#F4E4A8,#EED474 45%,#D7B558)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 64px}
+.head{display:flex;align-items:center;gap:14px}.head img{width:46px;height:46px;object-fit:contain}
+.head .n{font-weight:800;font-size:18px;color:var(--blue);line-height:1.15}.head .s{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.16em}
+.gline{height:3px;border-radius:2px;background:var(--gold);margin:14px 0 18px}
+h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}.lead{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 4px;font-weight:800}.sub{font-size:13px;color:var(--mut);margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--fg);background:var(--inp);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,0,221,.12)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:14px 18px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:filter .2s,transform .1s}
+.btn:hover{filter:brightness(1.12)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.55;cursor:default}
+.btn2{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed #c9c9c2;border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:var(--inp);transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--blue);background:#f0f0ff}.drop b{display:block;font-size:16px}.drop span{font-size:13px;color:var(--mut)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);background:#fff}
+.err{color:var(--red);font-weight:600;font-size:14px;margin:10px 0 0;display:none}
+.busy{display:none;align-items:center;gap:12px;margin-top:14px;font-weight:600}.busy.on{display:flex}
+.spin{width:22px;height:22px;border:3px solid #d6d6ff;border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.dv{display:grid;grid-template-columns:1.3fr 1.4fr .8fr .8fr auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--bd)}
+.dv:first-child{border-top:0}.dv button{height:44px}
+@media(max-width:640px){.dv{grid-template-columns:1fr 1fr}.dv .nm,.dv .tp{grid-column:1/-1}}
+.room{margin-bottom:14px}.room .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.plan{width:100%;background:#fff;border-radius:12px;border:1px solid var(--bd);margin:10px 0;display:block}
+.it{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.it img{width:54px;height:54px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bd)}
+.it .nm{font-weight:600;font-size:14px}.it .dm{font-size:12px;color:var(--mut)}.it .pr{text-align:right;font-weight:700;white-space:nowrap}
+.it.off{opacity:.42}.it.off .pr{text-decoration:line-through}
+.tg{font-size:12px;color:var(--blue);background:none;border:0;padding:4px 0;cursor:pointer;font-weight:600}
+.tot{display:flex;justify-content:space-between;padding:6px 0;font-size:15px}.tot.big{font-size:20px;font-weight:800;border-top:2px solid var(--fg);margin-top:6px;padding-top:10px}
+.note{font-size:12px;color:var(--mut)}.empty{color:var(--mut);font-size:14px;padding:6px 0}
+.sticky{position:sticky;bottom:10px;z-index:5;display:flex;gap:10px;flex-wrap:wrap;background:rgba(245,245,243,.92);backdrop-filter:blur(8px);padding:10px;border-radius:14px;border:1px solid var(--bd)}
+.sticky .btn,.sticky .btn2{flex:1 1 200px}
+.ok{text-align:center;padding:34px 18px}.ok .ic{width:64px;height:64px;border-radius:50%;background:var(--blue);color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.hidden{display:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.g2{grid-template-columns:1fr}}.g2 .full{grid-column:1/-1}
+.lnk{color:var(--blue);font-weight:600;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="head"><img src="icon-192.png" alt="HC"><div><div class="s">HC Design &amp; Construções</div><div class="n">Mobilar a sua casa</div></div></div>
+ <div class="gline"></div>
+
+ <section id="s1">
+  <h1>Veja a mobília na planta da sua casa.</h1>
+  <p class="lead">Envie a planta ou o projeto. Em cerca de um minuto mostramos cada divisão vista de cima, com os móveis no lugar, e um orçamento indicativo.</p>
+  <div class="card">
+   <h2>1. A planta da casa</h2>
+   <p class="sub">PDF do projeto ou fotos/imagens da planta (até 4 páginas). Quanto mais legíveis as medidas, melhor.</p>
+   <div class="drop" id="drop" tabindex="0" role="button"><b>Escolher ficheiro</b><span>PDF, JPG ou PNG</span></div>
+   <input type="file" id="fi" accept="application/pdf,image/*" multiple hidden>
+   <div class="thumbs" id="thumbs"></div>
+   <div style="margin-top:12px"><label for="notas">Alguma informação útil? (opcional)</label><input id="notas" maxlength="300" placeholder="Ex.: T2 em Braga, a sala e a cozinha são abertas"></div>
+   <div class="err" id="err1"></div>
+   <div class="busy" id="busy"><div class="spin"></div><span id="busyT">A ler a planta… pode demorar até 1 minuto.</span></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="analisar" disabled>Analisar a planta</button><button class="lnk" id="manual">Não tenho planta — indico as divisões</button></div>
+  </div>
+ </section>
+
+ <section id="s2" class="hidden">
+  <div class="card">
+   <h2>2. Confirme as divisões</h2>
+   <p class="sub" id="casaTxt">Corrija o que não estiver certo. As medidas são interiores, em metros.</p>
+   <div id="divs"></div>
+   <div class="row" style="margin-top:10px"><button class="btn2" id="addDiv">+ Adicionar divisão</button></div>
+   <div class="err" id="err2"></div>
+  </div>
+  <div class="row"><button class="btn2" id="back1">← Voltar</button><button class="btn" id="ver" style="flex:1">Ver a mobília →</button></div>
+ </section>
+
+ <section id="s3" class="hidden">
+  <h1>A sua casa mobilada</h1>
+  <p class="lead">Cada divisão vista de cima, à escala. Toque em "Tirar" para retirar um móvel da proposta.</p>
+  <div id="rooms"></div>
+  <div class="card">
+   <h2>Orçamento indicativo</h2>
+   <div id="tots"></div>
+   <p class="note">Preços com IVA, indicativos. Confirmamos stock, cores e medidas antes de encomendar. Entrega em 1 a 2 semanas.</p>
+  </div>
+  <div class="sticky"><button class="btn2" id="back2">← Divisões</button><button class="btn2" id="pdf">Descarregar PDF</button><button class="btn" id="quero">Quero esta mobília</button></div>
+ </section>
+
+ <section id="s4" class="hidden">
+  <div class="card">
+   <h2>Os seus contactos</h2>
+   <p class="sub">Enviamos-lhe a proposta final e combinamos a entrega.</p>
+   <div class="g2">
+    <div class="full"><label for="nome">Nome</label><input id="nome" autocomplete="name"></div>
+    <div><label for="tel">Telefone</label><input id="tel" inputmode="tel" autocomplete="tel"></div>
+    <div><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
+    <div class="full"><label for="loc">Localidade da casa</label><input id="loc" autocomplete="address-level2"></div>
+    <div class="full"><label for="obs">Observações (opcional)</label><textarea id="obs" rows="3" placeholder="Cores preferidas, prazos, dúvidas…"></textarea></div>
+    <input id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <label class="full" style="display:flex;gap:10px;font-weight:500"><input type="checkbox" id="consent" style="width:20px;height:20px;flex:0 0 auto"> Aceito que a HC Design &amp; Construções use estes dados para me contactar sobre este pedido.</label>
+   </div>
+   <div class="err" id="err4"></div>
+  </div>
+  <div class="row"><button class="btn2" id="back3">← Voltar</button><button class="btn" id="enviar" style="flex:1">Enviar pedido</button></div>
+ </section>
+
+ <section id="s5" class="hidden"><div class="card ok"><div class="ic">✓</div><h1>Pedido enviado!</h1><p class="lead">Obrigado. Vamos analisar a sua proposta e entramos em contacto brevemente.</p><button class="btn2" id="pdf2">Descarregar o PDF</button></div></section>
+</div>
+
+<script>
+(function(){
+ var M=window.MOB,CAT=M.CAT,C=window.HC_CONFIG||{},sb=null;
+ try{if(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase)sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:false}})}catch(e){}
+ var $=function(i){return document.getElementById(i)};
+ var imgs=[],casa='',divs=[],plans=[],off={};
+ var MONT_PCT=0.08,MONT_MIN=90;
+ function eur(v){return (Math.round(v*100)/100).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
+ function m2(v){return (Math.round(v*100)/100).toLocaleString('pt-PT')}
+ function num(v){var x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0}
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function show(n){['s1','s2','s3','s4','s5'].forEach(function(s,i){$(s).classList.toggle('hidden',i+1!==n)});window.scrollTo({top:0,behavior:'smooth'})}
+ function fail(id,t){var e=$(id);e.textContent=t;e.style.display=t?'block':'none'}
+
+ // ---------- 1. ficheiros ----------
+ var drop=$('drop'),fi=$('fi');
+ drop.onclick=function(){fi.click()};drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+ ['dragover','dragenter'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
+ ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over')})});
+ drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files)});
+ fi.onchange=function(){addFiles(fi.files);fi.value=''};
+ function loadPdfJs(){return new Promise(function(ok,ko){if(window.pdfjsLib)return ok(window.pdfjsLib);var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=function(){window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=ko;document.head.appendChild(s)})}
+ function canvasJpeg(c){return c.toDataURL('image/jpeg',.82)}
+ function fit(w,h,M){var k=Math.min(1,M/Math.max(w,h));return [Math.round(w*k),Math.round(h*k)]}
+ function imgToJpeg(file){return new Promise(function(ok,ko){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var d=fit(im.naturalWidth,im.naturalHeight,1600),c=document.createElement('canvas');c.width=d[0];c.height=d[1];var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,d[0],d[1]);g.drawImage(im,0,0,d[0],d[1]);URL.revokeObjectURL(u);ok(canvasJpeg(c))};im.onerror=function(){URL.revokeObjectURL(u);ko(new Error('imagem'))};im.src=u})}
+ async function pdfToJpegs(file){var lib=await loadPdfJs(),buf=await file.arrayBuffer(),doc=await lib.getDocument({data:buf}).promise,out=[];
+  for(var p=1;p<=Math.min(doc.numPages,4-imgs.length-out.length);p++){var pg=await doc.getPage(p),v=pg.getViewport({scale:1}),k=Math.min(3,1700/Math.max(v.width,v.height)),vp=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;out.push(canvasJpeg(c))}
+  return out}
+ async function addFiles(list){fail('err1','');var L=[].slice.call(list||[]);
+  for(var i=0;i<L.length&&imgs.length<4;i++){var f=L[i];
+   try{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){$('busyT').textContent='A preparar o PDF…';$('busy').classList.add('on');(await pdfToJpegs(f)).forEach(function(d){if(imgs.length<4)imgs.push(d)})}
+    else if(/^image\//.test(f.type))imgs.push(await imgToJpeg(f));else fail('err1','Formato não suportado: use PDF, JPG ou PNG.')}
+   catch(e){fail('err1','Não foi possível abrir "'+f.name+'".')}}
+  $('busy').classList.remove('on');rThumbs()}
+ function rThumbs(){var t=$('thumbs');t.innerHTML='';imgs.forEach(function(d,i){var im=document.createElement('img');im.src=d;im.alt='Página '+(i+1);t.appendChild(im)});
+  if(imgs.length){var x=document.createElement('button');x.className='lnk';x.textContent='Limpar';x.onclick=function(){imgs=[];rThumbs()};t.appendChild(x)}
+  $('analisar').disabled=!imgs.length}
+ $('analisar').onclick=async function(){fail('err1','');var b=this;b.disabled=true;$('busyT').textContent='A ler a planta… pode demorar até 1 minuto.';$('busy').classList.add('on');
+  try{var r=await fetch('/api/mobilia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({imagens:imgs.map(function(d){return d.split(',')[1]}),notas:$('notas').value})});
+   var j=await r.json().catch(function(){return {}});
+   if(!r.ok||j.erro)throw new Error(j.erro||'Não foi possível ler a planta.');
+   casa=j.casa||'';divs=(j.divisoes||[]).map(norm);if(!divs.length)throw new Error('Não encontrei divisões nesta planta. Experimente outra imagem ou indique as divisões à mão.');
+   $('casaTxt').textContent=(casa?casa+'. ':'')+'Corrija o que não estiver certo. As medidas são interiores, em metros.'+(j.notas?' Nota: '+j.notas:'');
+   rDivs();show(2)}
+  catch(e){fail('err1',e.message||'Erro')}finally{$('busy').classList.remove('on');b.disabled=!imgs.length}};
+ $('manual').onclick=function(){if(!divs.length)divs=[norm({nome:'Sala',tipo:'sala',largura:5,comprimento:4}),norm({nome:'Quarto',tipo:'quarto_casal',largura:3.5,comprimento:3.2})];$('casaTxt').textContent='Indique as divisões a mobilar. Medidas interiores, em metros.';rDivs();show(2)};
+
+ // ---------- 2. divisões ----------
+ function norm(d){return {nome:d.nome||'Divisão',tipo:d.tipo||'outro',largura:num(d.largura),comprimento:num(d.comprimento),portas:d.portas||[],janelas:d.janelas||[]}}
+ function rDivs(){var w=$('divs');w.innerHTML='';divs.forEach(function(d,i){var r=document.createElement('div');r.className='dv';
+  r.innerHTML='<div class="nm"><label>Divisão</label><input value="'+esc(d.nome)+'"></div><div class="tp"><label>Tipo</label><select>'+M.TIPOS.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===d.tipo?' selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></div><div><label>Largura (m)</label><input inputmode="decimal" value="'+(d.largura?m2(d.largura):'')+'"></div><div><label>Compr. (m)</label><input inputmode="decimal" value="'+(d.comprimento?m2(d.comprimento):'')+'"></div><button class="btn2" title="Remover" aria-label="Remover divisão">✕</button>';
+  var q=r.querySelectorAll('input,select,button');
+  q[0].oninput=function(){d.nome=this.value};q[1].onchange=function(){d.tipo=this.value};
+  q[2].oninput=function(){var v=num(this.value);if(Math.abs(v-d.largura)>0.01){d.portas=[];d.janelas=[]}d.largura=v};
+  q[3].oninput=function(){var v=num(this.value);if(Math.abs(v-d.comprimento)>0.01){d.portas=[];d.janelas=[]}d.comprimento=v};
+  q[4].onclick=function(){divs.splice(i,1);rDivs()};w.appendChild(r)})}
+ $('addDiv').onclick=function(){divs.push(norm({nome:'Quarto',tipo:'quarto',largura:3,comprimento:3}));rDivs()};
+ $('back1').onclick=function(){show(1)};
+ $('ver').onclick=function(){fail('err2','');var bad=divs.filter(function(d){return d.largura<1||d.comprimento<1||d.largura>30||d.comprimento>30});
+  if(!divs.length)return fail('err2','Adicione pelo menos uma divisão.');if(bad.length)return fail('err2','Verifique as medidas de: '+bad.map(function(d){return d.nome}).join(', ')+'.');
+  plans=divs.map(function(d){return {d:d,items:M.layout(d)}});off={};rRooms();show(3)};
+
+ // ---------- 3. plantas ----------
+ function svgRoom(p){var d=p.d,L=d.largura,Cc=d.comprimento,P=0.45,s=100,W=(L+2*P)*s,H=(Cc+2*P)*s,o='';
+  o+='<svg class="plan" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Planta de '+esc(d.nome)+' com a mobília"><g transform="translate('+P*s+','+P*s+')">';
+  o+='<rect x="0" y="0" width="'+L*s+'" height="'+Cc*s+'" fill="#faf9f6"/>';
+  // medidas
+  o+='<text x="'+L*s/2+'" y="'+(-0.18*s)+'" text-anchor="middle" font-size="'+0.17*s+'" fill="#6b7280" font-family="Inter,sans-serif">'+m2(L)+' m</text>';
+  o+='<text transform="translate('+(-0.18*s)+','+Cc*s/2+') rotate(-90)" text-anchor="middle" font-size="'+0.17*s+'" fill="#6b7280" font-family="Inter,sans-serif">'+m2(Cc)+' m</text>';
+  p.items.forEach(function(it,i){if(off[pid(p,i)])return;var c=CAT[it.id],x=it.x*s,y=it.y*s,w=it.w*s,h=it.h*s;
+   if(c.redonda)o+='<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+w/2+'" ry="'+h/2+'" fill="'+c.cor+'" stroke="#8a8170" stroke-width="2"/>';
+   else o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(c.chao?6:8)+'" fill="'+c.cor+'" stroke="'+(c.chao?'#cfc6b6':'#8a8170')+'" stroke-width="2"'+(c.chao?' stroke-dasharray="8 6"':'')+'/>';
+   if(it.id==='cama'){var r=it.rot,pw=w,ph=h;// almofadas junto à cabeceira
+    var pl=r===0?[x+0.1*s,y+h-0.45*s,w-0.2*s,0.3*s]:r===180?[x+0.1*s,y+0.15*s,w-0.2*s,0.3*s]:r===90?[x+0.15*s,y+0.1*s,0.3*s,h-0.2*s]:[x+w-0.45*s,y+0.1*s,0.3*s,h-0.2*s];
+    o+='<rect x="'+pl[0]+'" y="'+pl[1]+'" width="'+pl[2]+'" height="'+pl[3]+'" rx="6" fill="#fff" stroke="#bbb" stroke-width="1.5"/>'}
+   if(it.id!=='cadeira'&&it.id!=='cabeceira'){var fs=Math.min(0.16*s,Math.max(w,h)/c.curto.length*1.5);var vert=h>w*1.4;
+    o+='<text '+(vert?'transform="translate('+(x+w/2+fs*0.35)+','+(y+h/2)+') rotate(-90)" x="0" y="0"':'x="'+(x+w/2)+'" y="'+(y+h/2+fs*0.35)+'"')+' text-anchor="middle" font-size="'+fs+'" font-weight="600" fill="#3d382f" font-family="Inter,sans-serif">'+esc(c.curto)+'</text>'}});
+  o+='<rect x="0" y="0" width="'+L*s+'" height="'+Cc*s+'" fill="none" stroke="#1a1a1a" stroke-width="'+0.12*s+'"/>';
+  function vao(v,cor,larg){var a=v.inicio*s,b=(v.inicio+v.largura)*s,t=0.13*s;
+   if(v.parede==='cima')return '<line x1="'+a+'" y1="0" x2="'+b+'" y2="0" stroke="'+cor+'" stroke-width="'+larg+'"/>';
+   if(v.parede==='baixo')return '<line x1="'+a+'" y1="'+Cc*s+'" x2="'+b+'" y2="'+Cc*s+'" stroke="'+cor+'" stroke-width="'+larg+'"/>';
+   if(v.parede==='esq')return '<line x1="0" y1="'+a+'" x2="0" y2="'+b+'" stroke="'+cor+'" stroke-width="'+larg+'"/>';
+   return '<line x1="'+L*s+'" y1="'+a+'" x2="'+L*s+'" y2="'+b+'" stroke="'+cor+'" stroke-width="'+larg+'"/>'}
+  (d.janelas||[]).forEach(function(v){o+=vao(v,'#9cc3ff',0.12*s)});
+  (d.portas||[]).forEach(function(v){o+=vao(v,'#faf9f6',0.14*s);var a=v.inicio*s,wd=v.largura*s,st='stroke="#9a9a9a" stroke-width="2" fill="none"';
+   if(v.parede==='cima')o+='<path d="M'+a+',0 L'+a+','+wd+' A'+wd+','+wd+' 0 0 0 '+(a+wd)+',0" '+st+'/>';
+   else if(v.parede==='baixo')o+='<path d="M'+a+','+Cc*s+' L'+a+','+(Cc*s-wd)+' A'+wd+','+wd+' 0 0 1 '+(a+wd)+','+Cc*s+'" '+st+'/>';
+   else if(v.parede==='esq')o+='<path d="M0,'+a+' L'+wd+','+a+' A'+wd+','+wd+' 0 0 1 0,'+(a+wd)+'" '+st+'/>';
+   else o+='<path d="M'+L*s+','+a+' L'+(L*s-wd)+','+a+' A'+wd+','+wd+' 0 0 0 '+L*s+','+(a+wd)+'" '+st+'/>'});
+  return o+'</g></svg>'}
+ function pid(p,i){return plans.indexOf(p)+':'+i}
+ function grupos(p){var g={},ord=[];p.items.forEach(function(it,i){if(!g[it.id]){g[it.id]={id:it.id,idx:[]};ord.push(g[it.id])}g[it.id].idx.push(i)});return ord}
+ function rRooms(){var w=$('rooms');w.innerHTML='';plans.forEach(function(p){var d=p.d,card=document.createElement('div');card.className='card room';
+  var html='<div class="top"><h2>'+esc(d.nome)+'</h2><span class="note">'+m2(d.largura)+' × '+m2(d.comprimento)+' m · '+m2(d.largura*d.comprimento)+' m²</span></div>';
+  if(!p.items.length){html+='<p class="empty">'+(['wc','hall','lavandaria','varanda'].indexOf(d.tipo)>=0||d.tipo==='cozinha'?'Sem mobília solta para esta divisão.':'Não há espaço para os móveis do catálogo com estas medidas. Confirme as medidas.')+'</p>';card.innerHTML=html;w.appendChild(card);return}
+  html+=svgRoom(p);
+  grupos(p).forEach(function(gp){var c=CAT[gp.id],n=gp.idx.filter(function(i){return !off[pid(p,i)]}).length,tot=n*c.preco,isOff=n===0;
+   html+='<div class="it'+(isOff?' off':'')+'"><img src="mobilia/img/'+gp.id+'.webp" alt="" loading="lazy"><div><div class="nm">'+(gp.idx.length>1?gp.idx.length+' × ':'')+esc(c.nome)+'</div><div class="dm">'+Math.round(c.w*100)+' × '+Math.round(c.d*100)+' cm · '+eur(c.preco)+'/un.</div><button class="tg" data-p="'+plans.indexOf(p)+'" data-g="'+gp.id+'">'+(isOff?'Voltar a pôr':'Tirar')+'</button></div><div class="pr">'+eur(isOff?gp.idx.length*c.preco:tot)+'</div></div>'});
+  card.innerHTML=html;w.appendChild(card)});
+  [].slice.call(w.querySelectorAll('.tg')).forEach(function(b){b.onclick=function(){var p=plans[+b.dataset.p],g=b.dataset.g,ids=p.items.map(function(it,i){return it.id===g?pid(p,i):null}).filter(Boolean),allOff=ids.every(function(k){return off[k]});ids.forEach(function(k){if(allOff)delete off[k];else off[k]=1});rRooms()}});
+  rTots()}
+ function linhas(){var L=[];plans.forEach(function(p){grupos(p).forEach(function(gp){var n=gp.idx.filter(function(i){return !off[pid(p,i)]}).length;if(n)L.push({div:p.d.nome,id:gp.id,qt:n,un:CAT[gp.id].preco,tot:n*CAT[gp.id].preco})})});return L}
+ function contas(){var mob=linhas().reduce(function(s,l){return s+l.tot},0),mont=mob?Math.max(MONT_MIN,Math.round(mob*MONT_PCT)):0;return {mob:mob,mont:mont,tot:mob+mont}}
+ function rTots(){var c=contas();$('tots').innerHTML='<div class="tot"><span>Mobília</span><b>'+eur(c.mob)+'</b></div><div class="tot"><span>Entrega e montagem</span><b>'+eur(c.mont)+'</b></div><div class="tot big"><span>Total (IVA incluído)</span><span>'+eur(c.tot)+'</span></div>';$('quero').disabled=!c.mob;$('pdf').disabled=!c.mob}
+ $('back2').onclick=function(){show(2)};
+ $('quero').onclick=function(){show(4)};$('back3').onclick=function(){show(3)};
+
+ // ---------- PDF ----------
+ function loadJsPdf(){return new Promise(function(ok,ko){if(window.jspdf)return ok(window.jspdf.jsPDF);var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=function(){ok(window.jspdf.jsPDF)};s.onerror=ko;document.head.appendChild(s)})}
+ function toJpeg(src,px){return new Promise(function(ok){var im=new Image();im.onload=function(){var c=document.createElement('canvas'),k=px/Math.max(im.naturalWidth,im.naturalHeight);c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.85))};im.onerror=function(){ok(null)};im.src=src})}
+ function svgToJpeg(svg,wpx){return new Promise(function(ok){var vb=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),W=+vb[1],H=+vb[2],k=wpx/W,im=new Image();
+  im.onload=function(){var c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok({d:c.toDataURL('image/jpeg',.9),w:W,h:H})};im.onerror=function(){ok(null)};
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('class="plan" ','').replace('<svg ','<svg width="'+W+'" height="'+H+'" '))})}
+ async function gerarPdf(){var b=$('pdf');b.disabled=true;var t=b.textContent;b.textContent='A preparar…';
+  try{var J=await loadJsPdf(),doc=new J({unit:'mm',format:'a4'}),PW=210,MX=16,y=16,BLUE=[0,0,221];
+   var logo=await toJpeg('icon-192.png',192),fotos={};for(var k in CAT)fotos[k]=await toJpeg('mobilia/img/'+k+'.webp',160);
+   function head(){if(logo)doc.addImage(logo,'JPEG',MX,10,12,12);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor.apply(doc,BLUE);doc.text('HC Design & Construções',MX+15,15);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110);doc.text('Proposta de mobiliário · '+new Date().toLocaleDateString('pt-PT'),MX+15,20);doc.setDrawColor(215,181,88);doc.setLineWidth(.8);doc.line(MX,25,PW-MX,25);y=33}
+   function need(h){if(y+h>282){doc.addPage();head()}}
+   head();var nm=($('nome').value||'').trim();doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(10);doc.text('A sua casa mobilada',MX,y);y+=7;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text((nm?'Para: '+nm+' · ':'')+(casa||plans.length+' divisões'),MX,y);y+=8;
+   for(var i=0;i<plans.length;i++){var p=plans[i];if(!p.items.length)continue;var gs=grupos(p).filter(function(gp){return gp.idx.some(function(x){return !off[pid(p,x)]})});if(!gs.length)continue;
+    var sv=await svgToJpeg(svgRoom(p),1400),pw=PW-2*MX,ph=sv?pw*sv.h/sv.w:0;if(ph>120){ph=120;pw=ph*sv.w/sv.h}
+    need(14+ph+gs.length*13);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(10);doc.text(p.d.nome,MX,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(110);doc.text(m2(p.d.largura)+' × '+m2(p.d.comprimento)+' m · '+m2(p.d.largura*p.d.comprimento)+' m²',PW-MX,y,{align:'right'});y+=4;
+    if(sv){doc.addImage(sv.d,'JPEG',MX+(PW-2*MX-pw)/2,y,pw,ph);y+=ph+4}
+    gs.forEach(function(gp){var c=CAT[gp.id],n=gp.idx.filter(function(x){return !off[pid(p,x)]}).length;need(13);if(fotos[gp.id])doc.addImage(fotos[gp.id],'JPEG',MX,y,11,11);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20);doc.text((n>1?n+' × ':'')+c.nome,MX+14,y+4.5);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text(Math.round(c.w*100)+' × '+Math.round(c.d*100)+' cm · '+eur(c.preco)+'/un.',MX+14,y+9);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20);doc.text(eur(n*c.preco),PW-MX,y+6.5,{align:'right'});y+=13});
+    y+=4}
+   var c=contas();need(34);doc.setDrawColor(10);doc.setLineWidth(.4);doc.line(MX,y,PW-MX,y);y+=7;doc.setFontSize(11);doc.setFont('helvetica','normal');doc.setTextColor(30);
+   doc.text('Mobília',MX,y);doc.text(eur(c.mob),PW-MX,y,{align:'right'});y+=6;doc.text('Entrega e montagem',MX,y);doc.text(eur(c.mont),PW-MX,y,{align:'right'});y+=8;
+   doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor.apply(doc,BLUE);doc.text('Total (IVA incluído)',MX,y);doc.text(eur(c.tot),PW-MX,y,{align:'right'});y+=8;
+   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text(doc.splitTextToSize('Valores indicativos. A disposição é uma sugestão à escala com base nas medidas indicadas. Confirmamos stock, cores e medidas em obra antes de encomendar. HC Design & Construções · +351 938 584 134',PW-2*MX),MX,y);
+   doc.save('Mobilia-HC'+(nm?'-'+nm.replace(/[^\wÀ-ÿ]+/g,'-'):'')+'.pdf')}
+  catch(e){alert('Não foi possível criar o PDF. Tente de novo.')}finally{b.disabled=false;b.textContent=t}}
+ $('pdf').onclick=gerarPdf;$('pdf2').onclick=gerarPdf;
+
+ // ---------- 4. enviar ----------
+ function dataBlob(d){var p=d.split(','),bin=atob(p[1]),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
+ $('enviar').onclick=async function(){fail('err4','');if($('website').value)return;var v=function(i){return ($(i).value||'').trim()};
+  if(v('nome').length<2)return fail('err4','Escreva o seu nome.');if(!v('tel')&&!v('email'))return fail('err4','Deixe um telefone ou email.');if(!$('consent').checked)return fail('err4','Para enviar, aceite a utilização dos dados para o contactarmos.');
+  if(!sb)return fail('err4','O formulário ainda não está ligado. Contacte-nos: +351 938 584 134.');
+  var b=this;b.disabled=true;b.textContent='A enviar…';
+  try{var dir='mob-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),paths=[];
+   for(var i=0;i<imgs.length;i++){var pth=dir+'/planta-'+(i+1)+'.jpg',r=await sb.storage.from('pedidos').upload(pth,dataBlob(imgs[i]),{contentType:'image/jpeg',upsert:false});if(!r.error)paths.push(pth)}
+   var c=contas(),L=linhas();
+   var desc='PROPOSTA DE MOBÍLIA (automática)\n'+(casa?casa+'\n':'')+'\n'+plans.map(function(p){var l=L.filter(function(x){return x.div===p.d.nome});return '— '+p.d.nome+' ('+m2(p.d.largura)+' × '+m2(p.d.comprimento)+' m)\n'+(l.length?l.map(function(x){return '  '+x.qt+' × '+CAT[x.id].nome+' — '+eur(x.tot)}).join('\n'):'  (sem mobília)')}).join('\n')+'\n\nMobília: '+eur(c.mob)+'\nEntrega e montagem: '+eur(c.mont)+'\nTOTAL: '+eur(c.tot)+(v('obs')?'\n\nObservações: '+v('obs'):'');
+   var row={nome:v('nome'),telefone:v('tel'),email:v('email'),morada:v('loc').slice(0,300),tipo:'Mobília (proposta automática)',descricao:desc.slice(0,5000),medidas:plans.map(function(p){return p.d.nome+': '+m2(p.d.largura)+' × '+m2(p.d.comprimento)+' m'}).join('\n').slice(0,3000),materiais:L.map(function(x){return x.qt+'× '+CAT[x.id].nome}).join('; ').slice(0,3000),inicio:'',orcamento_aprox:eur(c.tot),fotos:paths,consentimento:true};
+   var q=await sb.from('pedidos').insert(row);if(q.error)throw q.error;show(5)}
+  catch(e){fail('err4','Não foi possível enviar. Tente de novo ou contacte-nos: +351 938 584 134.')}finally{b.disabled=false;b.textContent='Enviar pedido'}};
+})();
+</script>
+</body>
+</html>

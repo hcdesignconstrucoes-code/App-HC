@@ -1290,6 +1290,8 @@ function Pedidos({cfg,criarDePedido,onCount}){
  return html`<div className='space-y-3'>
   <${Card} st=${true}><div className='flex flex-wrap items-center justify-between gap-2'><div><h3 className='font-bold'>Link para o teu site</h3><div className='text-sm mut break-words'>${link}</div></div><div className='flex gap-2 flex-wrap'><${IB} ic=${cp?'check':'copy'} t="Copiar link" txt="Copiar" on=${()=>{copy(link);setCp(true);setTimeout(()=>setCp(false),1500)}}/><a className='btn2' href=${link} target='_blank' rel='noopener noreferrer'>Abrir formulário</a></div></div>
    <div className='text-xs mut mt-2'>Põe este link num botão "Pedir orçamento" no site da empresa. Os pedidos aparecem aqui.</div><//>
+  ${(()=>{const lm=(/vercel\.app$/.test(location.hostname)?location.origin:'https://app-hc-three.vercel.app')+'/mobilia';return html`<${Card} st=${true}><div className='flex flex-wrap items-center justify-between gap-2'><div><h3 className='font-bold'>🛋️ Mobília para clientes</h3><div className='text-sm mut break-words'>${lm}</div></div><div className='flex gap-2 flex-wrap'><${IB} ic="copy" t="Copiar link" txt="Copiar" on=${()=>copy(lm)}/><a className='btn2' href=${lm} target='_blank' rel='noopener noreferrer'>Abrir página</a></div></div>
+   <div className='text-xs mut mt-2'>O cliente envia a planta, vê a mobília em cada divisão vista de cima, o orçamento e o PDF. Quando pede, aparece aqui como "Mobília (proposta automática)".</div><//>`})()}
   ${err&&html`<div className='card text-sm' style=${{borderColor:RED}}><b>Não consegui ler os pedidos:</b> ${err}<div className='mut mt-1'>Confirma que correste o ficheiro <b>supabase-pedidos.sql</b> no Supabase, com o teu email na última linha.</div></div>`}
   <div className='flex gap-1 flex-wrap items-center'>${[['abertos','Em aberto'],['todos','Todos'],...PED_EST.map(e=>[e[0],e[1]])].map(([k,l])=>html`<button key=${k} onClick=${()=>setF(k)} className='px-3 py-1.5 rounded-full text-xs font-semibold' style=${{background:f===k?'var(--blue)':'var(--card)',color:f===k?'#fff':'var(--fg)',border:'1px solid var(--bd)'}}>${l}${k==='novo'&&novos?' ('+novos+')':''}</button>`)}<div className='flex-1'></div><${IB} ic="up" t="Atualizar" on=${load}/></div>
   <div className='space-y-2'>${rows.map(p=>html`<${PedRow} key=${p.id} p=${p} upd=${upd} del=${del} criar=${criar} cfg=${cfg}/>`)}</div>
@@ -2417,7 +2419,7 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','pedidos','fat','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-02f';
+const APP_VER='2026-12-03a';
 function NovaVersao(){const [nova,setNova]=useState(false);
  useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;

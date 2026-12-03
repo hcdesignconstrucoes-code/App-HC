@@ -9,6 +9,9 @@
     },
     "api/melhorar-texto.js": {
       "maxDuration": 30
+    },
+    "api/mobilia.js": {
+      "maxDuration": 60
     }
   }
 }
