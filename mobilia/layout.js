@@ -1,23 +1,50 @@
-// Catálogo e disposição automática da mobília (vista de cima). Medidas em metros, preços com IVA.
+// Catálogo base e disposição automática da mobília (vista de cima). Medidas em metros.
+// Convenção: x para a direita (largura L), y para baixo (comprimento C). Paredes: cima (y=0), baixo (y=C), esq (x=0), dir (x=L).
+// rot = para onde está virada a frente do móvel: 0 = para cima, 90 = direita, 180 = baixo, 270 = esquerda.
 (function (G) {
   var CAT = {
-    sofa:        { nome: 'Sofá 3 lugares em veludo champanhe', curto: 'Sofá', w: 2.2, d: 0.9, preco: 649, cor: '#d9cbb8' },
-    cadeirao:    { nome: 'Cadeirão anos 50 em pele e nogueira', curto: 'Cadeirão', w: 0.75, d: 0.8, preco: 299, cor: '#c8925e' },
-    mesa:        { nome: 'Mesa de centro em travertino Ø90', curto: 'Mesa centro', w: 0.9, d: 0.9, preco: 179, cor: '#e6dccb', redonda: true },
-    movel_tv:    { nome: 'Móvel de TV em carvalho canelado 180 cm', curto: 'Móvel TV', w: 1.8, d: 0.4, preco: 249, cor: '#d8b98f' },
-    tapete:      { nome: 'Tapete de lã natural 200 × 290 cm', curto: 'Tapete', w: 2.9, d: 2.0, preco: 159, cor: '#efe8dc', chao: true },
-    mesa_jantar: { nome: 'Mesa de jantar em carvalho 180 × 90', curto: 'Mesa jantar', w: 1.8, d: 0.9, preco: 459, cor: '#d8b98f' },
-    cadeira:     { nome: 'Cadeira de jantar em veludo rosa', curto: 'Cadeira', w: 0.48, d: 0.52, preco: 79, cor: '#e3aaa6' },
-    cama:        { nome: 'Cama de casal 160 × 200 com base estofada', curto: 'Cama', w: 1.7, d: 2.15, preco: 549, cor: '#dcdad6' },
-    cabeceira:   { nome: 'Mesa de cabeceira em carvalho', curto: 'Cab.', w: 0.45, d: 0.4, preco: 89, cor: '#d8b98f' },
-    comoda:      { nome: 'Cómoda branca com tampo de carvalho 120 cm', curto: 'Cómoda', w: 1.2, d: 0.45, preco: 289, cor: '#f2f0ec' }
+    sofa:          { nome: 'Sofá 3 lugares', curto: 'Sofá', w: 2.2, d: 0.9, preco: 649, cor: '#d9cbb8' },
+    cadeirao:      { nome: 'Cadeirão', curto: 'Cadeirão', w: 0.75, d: 0.8, preco: 299, cor: '#c8925e' },
+    mesa:          { nome: 'Mesa de centro', curto: 'Mesa centro', w: 0.9, d: 0.9, preco: 179, cor: '#e6dccb', redonda: true },
+    movel_tv:      { nome: 'Móvel de TV', curto: 'Móvel TV', w: 1.8, d: 0.4, preco: 249, cor: '#d8b98f' },
+    tapete:        { nome: 'Tapete', curto: 'Tapete', w: 2.3, d: 1.6, preco: 159, cor: '#efe8dc', chao: true },
+    mesa_jantar:   { nome: 'Mesa de jantar', curto: 'Mesa jantar', w: 1.8, d: 0.9, preco: 459, cor: '#d8b98f' },
+    cadeira:       { nome: 'Cadeira de jantar', curto: 'Cadeira', w: 0.48, d: 0.52, preco: 79, cor: '#e3aaa6' },
+    cama:          { nome: 'Cama de casal 160 × 200', curto: 'Cama', w: 1.7, d: 2.15, preco: 549, cor: '#dcdad6' },
+    cabeceira:     { nome: 'Mesa de cabeceira', curto: 'Cab.', w: 0.45, d: 0.4, preco: 89, cor: '#d8b98f' },
+    comoda:        { nome: 'Cómoda', curto: 'Cómoda', w: 1.2, d: 0.45, preco: 289, cor: '#f2f0ec' },
+    cama_solteiro: { nome: 'Cama de solteiro 90 × 190', curto: 'Cama', w: 1.0, d: 2.05, preco: 299, cor: '#dcdad6' },
+    roupeiro:      { nome: 'Roupeiro', curto: 'Roupeiro', w: 1.0, d: 0.55, preco: 499, cor: '#e9dcc6', alto: true },
+    secretaria:    { nome: 'Secretária', curto: 'Secretária', w: 1.2, d: 0.5, preco: 199, cor: '#d8b98f' },
+    estante:       { nome: 'Estante', curto: 'Estante', w: 0.8, d: 0.35, preco: 229, cor: '#c9a57a', alto: true },
+    aparador:      { nome: 'Aparador', curto: 'Aparador', w: 1.5, d: 0.4, preco: 399, cor: '#b98a5e' },
+    varanda:       { nome: 'Conjunto de varanda', curto: 'Mesa', w: 0.7, d: 0.7, preco: 149, cor: '#d8b98f' },
+    cadeira_ext:   { nome: 'Cadeira de exterior (incluída)', curto: '', w: 0.45, d: 0.5, preco: 0, cor: '#d8b98f', parte: true }
   };
-  var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda'], ['outro', 'Outro']];
-  var EPS = 0.02;
+  var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto de solteiro'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda / terraço'], ['outro', 'Outro']];
+  var EPS = 0.02, cur = {}, OPT = null;
+
+  // ---------- medidas do modelo em uso ----------
+  function D(id) { return cur[id] || CAT[id]; }
+  function cands(id, pequenos) {
+    var L = OPT && OPT.modelos ? (OPT.modelos(id) || []) : [];
+    if (!L.length) return [null];
+    if (pequenos) { var f = L[0]; L = L.slice(1).sort(function (a, b) { return a.w * a.d - b.w * b.d; }); L.unshift(f); }
+    return L;
+  }
+  function usa(id, m) { if (m) cur[id] = { w: m.w, d: m.d, redonda: m.redonda, m: m.id }; else delete cur[id]; }
+  // tenta o modelo escolhido e, se não couber, os outros modelos da mesma categoria
+  function tenta(id, fn, pequenos) {
+    var L = cands(id, pequenos);
+    for (var i = 0; i < L.length; i++) { usa(id, L[i]); var r = fn(); if (r) return r; }
+    usa(id, L[0]); return null;
+  }
+
+  // ---------- geometria ----------
   function ov(a, b) { return a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS; }
   function inside(r, Z) { return r.x >= -EPS && r.y >= -EPS && r.x + r.w <= Z.L + EPS && r.y + r.h <= Z.C + EPS; }
   function wallLen(Z, p) { return p === 'cima' || p === 'baixo' ? Z.L : Z.C; }
-  // retângulo encostado a uma parede: a = posição ao longo da parede, len ao longo, dep para dentro
+  function perpLen(Z, p) { return p === 'cima' || p === 'baixo' ? Z.C : Z.L; }
   function onWall(Z, p, a, len, dep) {
     if (p === 'cima') return { x: a, y: 0, w: len, h: dep };
     if (p === 'baixo') return { x: a, y: Z.C - dep, w: len, h: dep };
@@ -25,145 +52,310 @@
     return { x: Z.L - dep, y: a, w: dep, h: len };
   }
   function opp(p) { return { cima: 'baixo', baixo: 'cima', esq: 'dir', dir: 'esq' }[p]; }
+  function rotOf(p) { return { cima: 180, baixo: 0, esq: 90, dir: 270 }[p]; }
+  function frente(r, rot, dep) {
+    if (rot === 0) return { x: r.x, y: r.y - dep, w: r.w, h: dep };
+    if (rot === 180) return { x: r.x, y: r.y + r.h, w: r.w, h: dep };
+    if (rot === 90) return { x: r.x + r.w, y: r.y, w: dep, h: r.h };
+    return { x: r.x - dep, y: r.y, w: dep, h: r.h };
+  }
+  function cen(r) { return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+  function dist(a, b) { var p = cen(a), q = cen(b); return Math.hypot(p.x - q.x, p.y - q.y); }
   function doorZones(Z) { return (Z.portas || []).map(function (d) { var dep = Math.max(0.9, d.largura); return onWall(Z, d.parede, d.inicio - 0.05, d.largura + 0.1, dep); }); }
-  function blocked(Z, p, wins) {
-    var b = [];
-    (Z.portas || []).forEach(function (d) { if (d.parede === p) b.push([d.inicio - 0.1, d.inicio + d.largura + 0.1]); });
-    if (wins) (Z.janelas || []).forEach(function (d) { if (d.parede === p) b.push([d.inicio, d.inicio + d.largura]); });
-    return b;
-  }
-  function segs(Z, p, wins) {
-    var L = wallLen(Z, p), b = blocked(Z, p, wins).sort(function (a, c) { return a[0] - c[0]; }), out = [], s = 0;
-    b.forEach(function (x) { if (x[0] > s) out.push([s, Math.min(L, x[0])]); s = Math.max(s, x[1]); });
-    if (s < L) out.push([s, L]);
-    return out.filter(function (x) { return x[1] - x[0] > 0.05; });
-  }
-  // melhor posição ao longo da parede (perto de "alvo") para um objeto de comprimento len
-  function spot(Z, p, len, alvo, wins) {
-    var best = null;
-    segs(Z, p, wins).forEach(function (s) {
-      if (s[1] - s[0] < len - EPS) return;
-      var a = Math.min(Math.max(alvo - len / 2, s[0]), s[1] - len), dist = Math.abs(a + len / 2 - alvo);
-      if (!best || dist < best.dist) best = { a: a, dist: dist };
-    });
-    return best;
-  }
-  function livre(r, Z, placed, ignoreChao) {
-    if (!inside(r, Z)) return false;
-    var dz = doorZones(Z);
-    for (var i = 0; i < dz.length; i++) if (ov(r, dz[i])) return false;
-    for (var j = 0; j < placed.length; j++) { if (ignoreChao && CAT[placed[j].id].chao) continue; if (ov(r, placed[j])) return false; }
+  function paredes(Z) { return ['cima', 'baixo', 'esq', 'dir'].filter(function (p) { return (Z.abertas || []).indexOf(p) < 0; }); }
+  function temVao(Z, p, a, len, lista) { return (lista || []).some(function (v) { return v.parede === p && v.inicio < a + len - 0.02 && v.inicio + v.largura > a + 0.02; }); }
+
+  // ---------- estado da divisão ----------
+  function novo(Z) { return { Z: Z, its: [], livres: [] }; }
+  function cabe(P, r, chao) {
+    var Z = P.Z; if (!inside(r, Z)) return false;
+    if (!chao) {
+      var dz = doorZones(Z); for (var i = 0; i < dz.length; i++) if (ov(r, dz[i])) return false;
+      for (var k = 0; k < P.livres.length; k++) if (ov(r, P.livres[k])) return false;
+    }
+    for (var j = 0; j < P.its.length; j++) { var q = P.its[j]; if (chao || CAT[q.id].chao) continue; if (ov(r, q)) return false; }
     return true;
   }
-  function item(id, r, rot) { return { id: id, x: r.x, y: r.y, w: r.w, h: r.h, rot: rot || 0 }; }
-  function rotOf(p) { return { cima: 180, baixo: 0, esq: 90, dir: 270 }[p]; } // para onde "olha" o móvel encostado à parede
+  // zona livre à frente (passagem): tem de estar dentro da divisão e sem móveis
+  function passagemOk(P, z) {
+    if (!z) return true;
+    var c = { x: Math.max(0, z.x), y: Math.max(0, z.y), w: 0, h: 0 }; c.w = Math.min(P.Z.L, z.x + z.w) - c.x; c.h = Math.min(P.Z.C, z.y + z.h) - c.y;
+    if (c.w < z.w - 0.05 || c.h < z.h - 0.05) return false;
+    return !P.its.some(function (q) { return !CAT[q.id].chao && ov(z, q); });
+  }
+  function poe(P, id, r, rot, pass, extra) {
+    var chao = !!CAT[id].chao, z = pass ? frente(r, rot, pass) : null;
+    if (!cabe(P, r, chao) || !passagemOk(P, z)) return null;
+    var it = { id: id, x: r.x, y: r.y, w: r.w, h: r.h, rot: rot || 0, m: (cur[id] && cur[id].m) || null };
+    if (D(id).redonda) it.redonda = true;
+    if (extra) for (var k in extra) it[k] = extra[k];
+    if (chao) P.its.unshift(it); else P.its.push(it);
+    if (z) P.livres.push(z);
+    return it;
+  }
+  function snap(P) { return { its: P.its.slice(), liv: P.livres.slice() }; }
+  function volta(P, sn) { P.its = sn.its; P.livres = sn.liv; }
+  function vazio(P, z) { return inside(z, P.Z) && !P.its.some(function (q) { return !CAT[q.id].chao && ov(z, q); }); }
+  function tira(P, its) { P.its = P.its.filter(function (q) { return its.indexOf(q) < 0; }); }
 
-  // ---- zona de estar ----
-  function estar(Z) {
-    var S = CAT.sofa, T = CAT.movel_tv, best = null;
+  // melhor lugar encostado a uma parede. o.score(r, p, a) menor = melhor
+  function naParede(P, id, o) {
+    o = o || {}; var Z = P.Z, d = D(id), len = d.w, dep = d.d, best = null, alto = CAT[id].alto || o.alto;
+    (o.paredes || paredes(Z)).forEach(function (p) {
+      var Lw = wallLen(Z, p); if (perpLen(Z, p) < dep + (o.pass || 0)) return;
+      for (var a = 0; a <= Lw - len + 1e-6; a += 0.05) {
+        if (alto && temVao(Z, p, a, len, Z.janelas)) continue;
+        var r = onWall(Z, p, a, len, dep), rot = rotOf(p), z = o.pass ? frente(r, rot, o.pass) : null;
+        if (!cabe(P, r) || !passagemOk(P, z)) continue;
+        var sc = o.score ? o.score(r, p, a) : Math.abs(a + len / 2 - Lw / 2);
+        if (!best || sc < best.sc - 1e-9) best = { sc: sc, r: r, p: p, a: a };
+      }
+    });
+    if (!best) return null;
+    var it = poe(P, id, best.r, rotOf(best.p), o.pass); if (it) { it.parede = best.p; it.a = best.a; }
+    return it;
+  }
+  function longeDe(alvos) { return function (r) { return -alvos.reduce(function (s, q) { return s + Math.min(4, dist(r, q)); }, 0); }; }
+
+  // ---------- zona de estar ----------
+  function estar(P) { return !!tenta('sofa', function () { var sn = snap(P); var ok = estar1(P); if (!ok) volta(P, sn); return ok; }, true); }
+  function estar1(P) {
+    var Z = P.Z, best = null, S = D('sofa'), T = D('movel_tv');
     [['cima', 'baixo'], ['baixo', 'cima'], ['esq', 'dir'], ['dir', 'esq']].forEach(function (pr) {
-      var s = pr[0], t = pr[1], dist = (s === 'cima' || s === 'baixo') ? Z.C : Z.L, Ls = wallLen(Z, s);
-      if (dist < 2.3) return;
-      var sp = spot(Z, s, S.w, Ls / 2, false); if (!sp) return;
-      var tvAberta = (Z.abertas || []).indexOf(t) >= 0;
-      var tp = tvAberta ? null : (spot(Z, t, T.w, sp.a + S.w / 2, true) || spot(Z, t, T.w, sp.a + S.w / 2, false));
-      var sc = Math.abs(dist - 3.4) + (tp ? 0 : 3) + (blocked(Z, s, true).length > blocked(Z, s, false).length ? 0.4 : 0) + sp.dist * 0.3 + (tp ? tp.dist * 0.3 : 0);
-      if (!best || sc < best.sc) best = { sc: sc, s: s, t: t, sp: sp, tp: tp, dist: dist };
+      var s = pr[0], t = pr[1], prof = perpLen(Z, s), Ls = wallLen(Z, s);
+      if (prof < S.d + 2.0 || Ls < S.w + 0.2) return;
+      if ((Z.abertas || []).indexOf(t) >= 0) return; // a TV encosta sempre a uma parede
+      var sofaAberto = (Z.abertas || []).indexOf(s) >= 0;
+      // posição da TV ao longo da parede (sem janelas), alinhada com o sofá
+      var tvA = null, tvd = 1e9;
+      for (var a = 0; a <= Ls - T.w + 1e-6; a += 0.05) {
+        if (temVao(Z, t, a, T.w, Z.janelas)) continue;
+        var tr = onWall(Z, t, a, T.w, T.d); if (!cabe(P, tr)) continue;
+        var dd = Math.abs(a + T.w / 2 - Ls / 2); if (dd < tvd) { tvd = dd; tvA = a; }
+      }
+      if (tvA == null) return;
+      var sofaA = Math.min(Math.max(tvA + T.w / 2 - S.w / 2, 0), Ls - S.w);
+      var ver = Math.min(Math.max(prof - S.d - T.d, 0), 3.2); // distância sofá-TV desejada (≤ 3,2 m)
+      var sc = Math.abs(ver - 2.8) + tvd * 0.3 + (sofaAberto ? 0.3 : 0) + (temVao(Z, s, sofaA, S.w, Z.portas) ? 5 : 0) + (temVao(Z, t, tvA, T.w, Z.portas) ? 5 : 0);
+      if (ver < 1.9) sc += 4;
+      if (!best || sc < best.sc) best = { sc: sc, s: s, t: t, tvA: tvA, sofaA: sofaA, ver: ver, prof: prof };
     });
-    if (!best) return [];
-    var placed = [], s = best.s, t = best.t;
-    var dep = Math.min(best.dist > 4.8 ? (best.dist - 3.6) : 0, best.dist - 2.3); // sofá a flutuar se a sala for muito funda
-    var sr = onWall(Z, s, best.sp.a, S.w, S.d);
-    if (dep > 0) { if (s === 'cima') sr.y += dep; else if (s === 'baixo') sr.y -= dep; else if (s === 'esq') sr.x += dep; else sr.x -= dep; }
-    if (!livre(sr, Z, placed)) return [];
-    placed.push(item('sofa', sr, rotOf(s)));
-    var tr = null;
-    if (best.tp) { tr = onWall(Z, t, best.tp.a, T.w, T.d); if (livre(tr, Z, placed)) placed.push(item('movel_tv', tr, rotOf(t))); else tr = null; }
-    // mesa de centro entre o sofá e a TV
-    var hor = (s === 'cima' || s === 'baixo'), cx = sr.x + sr.w / 2, cy = sr.y + sr.h / 2, M = CAT.mesa;
-    var front = s === 'cima' ? sr.y + sr.h : s === 'baixo' ? sr.y : s === 'esq' ? sr.x + sr.w : sr.x;
-    var dirv = (s === 'cima' || s === 'esq') ? 1 : -1;
-    var mc = front + dirv * (0.42 + M.d / 2);
-    var mr = hor ? { x: cx - M.w / 2, y: mc - M.d / 2, w: M.w, h: M.d } : { x: mc - M.w / 2, y: cy - M.d / 2, w: M.w, h: M.d };
-    var tvFront = tr ? (t === 'cima' ? tr.y + tr.h : t === 'baixo' ? tr.y : t === 'esq' ? tr.x + tr.w : tr.x) : null;
-    var gapOk = tvFront == null || Math.abs(tvFront - (mc + dirv * M.d / 2)) >= 1.0;
-    var temMesa = false;
-    if (gapOk && livre(mr, Z, placed)) { placed.push(item('mesa', mr)); temMesa = true; }
-    // tapete por baixo da mesa, paralelo ao sofá
-    var TP = CAT.tapete, tcx = temMesa ? mr.x + mr.w / 2 : cx, tcy = temMesa ? mr.y + mr.h / 2 : cy;
-    if (hor) tcy -= dirv * 0.15; else tcx -= dirv * 0.15;
-    var trp = hor ? { x: tcx - TP.w / 2, y: tcy - TP.d / 2, w: TP.w, h: TP.d } : { x: tcx - TP.d / 2, y: tcy - TP.w / 2, w: TP.d, h: TP.w };
-    var dz = doorZones(Z), tok = inside(trp, Z) && !dz.some(function (q) { return ov(trp, q); }) && !(tr && ov(trp, tr));
-    if (tok && temMesa) placed.unshift(item('tapete', trp, hor ? 0 : 90));
-    // cadeirão ao lado da mesa
-    if (temMesa) {
-      var C = CAT.cadeirao, off = M.w / 2 + 0.35 + C.w / 2;
-      [1, -1].some(function (sg) {
-        var r = hor ? { x: cx + sg * off - C.w / 2, y: mc - C.d / 2, w: C.w, h: C.d } : { x: mc - C.d / 2, y: cy + sg * off - C.w / 2, w: C.d, h: C.w };
-        if (livre(r, Z, placed, true)) { placed.push(item('cadeirao', r, hor ? (sg > 0 ? 270 : 90) : (sg > 0 ? 180 : 0))); return true; }
-        return false;
+    if (!best) return false;
+    var s = best.s, t = best.t, hor = s === 'cima' || s === 'baixo';
+    var tv = poe(P, 'movel_tv', onWall(Z, t, best.tvA, T.w, T.d), rotOf(t), 0.9);
+    // sofá: encostado ou a flutuar para ficar a ~2,8 m da TV
+    var flut = Math.max(0, best.prof - S.d - T.d - best.ver), sr = onWall(Z, s, best.sofaA, S.w, S.d);
+    if (s === 'cima') sr.y += flut; else if (s === 'baixo') sr.y -= flut; else if (s === 'esq') sr.x += flut; else sr.x -= flut;
+    var sofa = poe(P, 'sofa', sr, rotOf(s));
+    if (!sofa) return false;
+    var dir = { cima: [0, 1], baixo: [0, -1], esq: [1, 0], dir: [-1, 0] }[s];
+    var c = cen(sr), fr = { x: c.x + dir[0] * S.d / 2, y: c.y + dir[1] * S.d / 2 };
+    // mesa de centro a 45 cm do sofá
+    var mesa = tenta('mesa', function () {
+      var M = D('mesa'), mw = hor ? M.w : M.d, mh = hor ? M.d : M.w, off = 0.45 + (hor ? mh : mw) / 2;
+      var mc = { x: fr.x + dir[0] * off, y: fr.y + dir[1] * off };
+      var r = { x: mc.x - mw / 2, y: mc.y - mh / 2, w: mw, h: mh };
+      if (tv && Math.abs(hor ? (cen(r).y - cen(tv).y) : (cen(r).x - cen(tv).x)) - (hor ? mh : mw) / 2 - T.d / 2 < 0.8) return null;
+      return poe(P, 'mesa', r, 0);
+    }, true);
+    // tapete centrado na mesa, a apanhar as pernas da frente do sofá
+    var T2 = D('tapete'), tw = hor ? T2.w : T2.d, th = hor ? T2.d : T2.w;
+    var tc = mesa ? cen(mesa) : { x: fr.x + dir[0] * 0.8, y: fr.y + dir[1] * 0.8 };
+    tc.x -= dir[0] * 0.15; tc.y -= dir[1] * 0.15;
+    var tr2 = { x: tc.x - tw / 2, y: tc.y - th / 2, w: tw, h: th };
+    var dz = doorZones(Z);
+    if (inside(tr2, Z) && !dz.some(function (q) { return ov(tr2, q); }) && !(tv && ov(tr2, tv))) poe(P, 'tapete', tr2, hor ? 0 : 90);
+    // cadeirão ao lado da mesa, virado para ela
+    if (mesa) {
+      var C = D('cadeirao'), mc2 = cen(mesa), half = (hor ? mesa.w : mesa.h) / 2, lados = [1, -1];
+      var porta = (Z.portas || [])[0];
+      if (porta) { var pc = cen(onWall(Z, porta.parede, porta.inicio, porta.largura, 0.1)); if ((hor ? pc.x : pc.y) > (hor ? mc2.x : mc2.y)) lados = [-1, 1]; }
+      lados.some(function (sg) {
+        var off = half + 0.35 + C.d / 2, r;
+        if (hor) r = { x: mc2.x + sg * off - C.d / 2, y: mc2.y - C.w / 2, w: C.d, h: C.w };
+        else r = { x: mc2.x - C.w / 2, y: mc2.y + sg * off - C.d / 2, w: C.w, h: C.d };
+        return !!poe(P, 'cadeirao', r, hor ? (sg > 0 ? 270 : 90) : (sg > 0 ? 0 : 180));
       });
     }
-    return placed;
+    // estante numa parede lateral livre
+    tenta('estante', function () { return naParede(P, 'estante', { pass: 0.6, score: longeDe([sofa]) }); });
+    return true;
   }
-  // ---- zona de jantar ----
-  function jantar(Z, seis) {
-    var T = CAT.mesa_jantar, K = CAT.cadeira, hor = Z.L >= Z.C;
-    var tw = hor ? T.w : T.d, th = hor ? T.d : T.w, need = 0.85;
-    if ((hor ? Z.C : Z.L) < T.d + 2 * need || (hor ? Z.L : Z.C) < T.w + 0.5) return [];
-    var r = { x: Z.L / 2 - tw / 2, y: Z.C / 2 - th / 2, w: tw, h: th };
-    var placed = [];
-    if (!livre(r, Z, placed)) { // tenta encostar um pouco para fugir de portas
-      var ok = false;[-0.6, 0.6, -1.2, 1.2].some(function (d) { var q = hor ? { x: r.x + d, y: r.y, w: tw, h: th } : { x: r.x, y: r.y + d, w: tw, h: th }; if (livre(q, Z, placed)) { r = q; ok = true; return true; } return false; }); if (!ok) return [];
+
+  // ---------- zona de jantar ----------
+  function cadeirasAVolta(P, mesa, hor, idCad) {
+    var K = D(idCad || 'cadeira'), tw = mesa.w, th = mesa.h, lado = hor ? tw : th, topo = hor ? th : tw, n = 0;
+    var nLong = Math.max(1, Math.min(3, Math.floor((lado + 0.05) / 0.6)));
+    var quad = lado / topo < 1.3;
+    if (idCad === 'cadeira_ext') nLong = 1;
+    function sp(k, m) { return m === 1 ? 0 : (k - (m - 1) / 2) * ((lado - 0.5) / (m - 1)); }
+    [1, -1].forEach(function (sg) {
+      for (var k = 0; k < nLong; k++) {
+        var o = sp(k, nLong), c = cen(mesa), r;
+        if (hor) r = { x: c.x + o - K.w / 2, y: sg > 0 ? mesa.y + th + 0.05 : mesa.y - 0.05 - K.d, w: K.w, h: K.d };
+        else r = { x: sg > 0 ? mesa.x + tw + 0.05 : mesa.x - 0.05 - K.d, y: c.y + o - K.w / 2, w: K.d, h: K.w };
+        if (poe(P, idCad || 'cadeira', r, hor ? (sg > 0 ? 0 : 180) : (sg > 0 ? 270 : 90), 0, idCad === 'cadeira_ext' ? { parte: true } : null)) n++;
+      }
+    });
+    if (quad && idCad !== 'cadeira_ext' && topo >= 0.9) [1, -1].forEach(function (sg) {
+      var c = cen(mesa), r;
+      if (hor) r = { x: sg > 0 ? mesa.x + tw + 0.05 : mesa.x - 0.05 - K.d, y: c.y - K.w / 2, w: K.d, h: K.w };
+      else r = { x: c.x - K.w / 2, y: sg > 0 ? mesa.y + th + 0.05 : mesa.y - 0.05 - K.d, w: K.w, h: K.d };
+      if (poe(P, idCad || 'cadeira', r, hor ? (sg > 0 ? 270 : 90) : (sg > 0 ? 0 : 180))) n++;
+    });
+    return n;
+  }
+  // mesa + cadeiras no melhor sítio livre da zona (afastado do que já existe)
+  function mesaLivre(P, idMesa, idCad, pequenos, longe, o) {
+    var Z = P.Z; o = o || {};
+    return tenta(idMesa, function () {
+      var sn = snap(P), T = D(idMesa), hor = Z.L >= Z.C, tw = hor ? T.w : T.d, th = hor ? T.d : T.w, K = D(idCad), m = 0.05 + K.d + (o.recuo == null ? 0.35 : o.recuo), ins = o.inset || 0;
+      var best = null;
+      for (var x = m + ins; x <= Z.L - tw - m - ins + 1e-6; x += 0.1) for (var y = m + ins; y <= Z.C - th - m - ins + 1e-6; y += 0.1) {
+        var r = { x: x, y: y, w: tw, h: th }, caixa = { x: x - m, y: y - m, w: tw + 2 * m, h: th + 2 * m };
+        if (!cabe(P, caixa)) continue;
+        var c = cen(r), sc = Math.hypot(c.x - Z.L / 2, c.y - Z.C / 2) * 0.4;
+        if (longe && longe.length) sc -= longe.reduce(function (s, q) { return s + Math.min(3, dist(r, q)); }, 0);
+        if (!best || sc < best.sc) best = { sc: sc, r: r };
+      }
+      if (!best) return null;
+      var mesa = poe(P, idMesa, best.r, 0); if (!mesa) return null;
+      var n = cadeirasAVolta(P, mesa, hor, idCad === 'cadeira' ? null : idCad);
+      if (n < 2) { volta(P, sn); return null; }
+      return mesa;
+    }, pequenos);
+  }
+  function jantar(P, comAparador) {
+    var mesa = mesaLivre(P, 'mesa_jantar', 'cadeira', false, P.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv'; }));
+    if (mesa && comAparador) tenta('aparador', function () { return naParede(P, 'aparador', { pass: 0.5, score: function (r) { return dist(r, mesa) < 1.2 ? 9 : dist(r, mesa); } }); }, true);
+    return mesa;
+  }
+
+  // ---------- quartos ----------
+  function cama(P, id, casal) {
+    var Z = P.Z;
+    return tenta(id, function () {
+      var B = D(id), N = D('cabeceira'), best = null;
+      paredes(Z).forEach(function (p) {
+        var Lw = wallLen(Z, p); if (perpLen(Z, p) < B.d + 0.6) return;
+        for (var a = 0; a <= Lw - B.w + 1e-6; a += 0.05) {
+          var r = onWall(Z, p, a, B.w, B.d); if (!cabe(P, r)) continue;
+          var rot = rotOf(p), pe = frente(r, rot, 0.6);
+          if (!vazio(P, pe)) continue;
+          // passagens dos lados (60 cm)
+          var lados = [], hor = p === 'cima' || p === 'baixo';
+          [-1, 1].forEach(function (sg) {
+            var z = hor ? { x: sg < 0 ? r.x - 0.6 : r.x + r.w, y: r.y, w: 0.6, h: r.h } : { x: r.x, y: sg < 0 ? r.y - 0.6 : r.y + r.h, w: r.w, h: 0.6 };
+            lados.push(vazio(P, z));
+          });
+          var nl = lados.filter(Boolean).length; if (casal ? nl < 2 : nl < 1) continue;
+          var nc = 0;[a - 0.05 - N.w, a + B.w + 0.05].forEach(function (b) { if (cabe(P, onWall(Z, p, b, N.w, N.d))) nc++; });
+          var canto = Math.min(a, Lw - a - B.w);
+          var sc = (temVao(Z, p, a, B.w, Z.janelas) ? 1.2 : 0) + (temVao(Z, p, 0, Lw, Z.portas) ? 1.5 : 0)
+            + (casal ? (2 - nc) * 1.0 + Math.abs(a + B.w / 2 - Lw / 2) * 0.3 : (1 - Math.min(1, nc)) * 0.8 + canto * 0.4);
+          // longe da porta (a porta deve ver o pé ou o lado da cama, não a cabeceira encostada à porta)
+          (Z.portas || []).forEach(function (d) { var dc = cen(onWall(Z, d.parede, d.inicio, d.largura, 0.1)); if (Math.hypot(dc.x - cen(r).x, dc.y - cen(r).y) < 1.2) sc += 1; });
+          if (!best || sc < best.sc - 1e-9) best = { sc: sc, p: p, a: a, r: r, lados: lados };
+        }
+      });
+      if (!best) return null;
+      var it = poe(P, id, best.r, rotOf(best.p)); if (!it) return null;
+      it.parede = best.p; it.a = best.a; it.lados = best.lados;
+      // passagens dos lados e aos pés ficam reservadas
+      var hor = best.p === 'cima' || best.p === 'baixo', r = best.r;
+      [-1, 1].forEach(function (sg, i) { if (!best.lados[i]) return; P.livres.push(hor ? { x: sg < 0 ? r.x - 0.6 : r.x + r.w, y: r.y + N.d + 0.02, w: 0.6, h: r.h - N.d - 0.02 } : { x: r.x + N.d + 0.02, y: sg < 0 ? r.y - 0.6 : r.y + r.h, w: r.w - N.d - 0.02, h: 0.6 }); });
+      P.livres.push(frente(r, rotOf(best.p), 0.6));
+      return it;
+    });
+  }
+  function cabeceiras(P, b, ambas) {
+    var Z = P.Z, N = D('cabeceira'), n = 0, B = { w: b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h };
+    var ordem = [-1, 1];
+    if (!ambas) { var Lw = wallLen(Z, b.parede); ordem = (b.a > Lw - b.a - B.w) ? [-1] : [1]; }
+    ordem.forEach(function (sg) {
+      var a = sg < 0 ? b.a - 0.03 - N.w : b.a + B.w + 0.03, r = onWall(Z, b.parede, a, N.w, N.d);
+      // as passagens laterais deixam lugar à mesa de cabeceira
+      var sv = P.livres; P.livres = sv.filter(function (z) { return !ov(z, r); });
+      var ok = poe(P, 'cabeceira', r, rotOf(b.parede)); P.livres = sv; if (ok) n++;
+    });
+    return n;
+  }
+  function quartoCasal(P) {
+    var b = cama(P, 'cama', true); if (!b) b = cama(P, 'cama', false); if (!b) { quartoSolteiro(P); return; }
+    cabeceiras(P, b, true);
+    tenta('roupeiro', function () { return naParede(P, 'roupeiro', { pass: 0.75, score: function (r, p, a) { return (p === b.parede ? 2 : 0) + Math.min(a, wallLen(P.Z, p) - a - r.w - 0) * 0.3; } }); }, true);
+    tenta('comoda', function () { return naParede(P, 'comoda', { pass: 0.7, score: function (r, p) { return (p === opp(b.parede) ? 0 : 1) + Math.abs(dist(r, b) - 2) * 0.2; } }); }, true);
+  }
+  function secretariaCom(P, cadeiraId) {
+    var Z = P.Z;
+    var s = tenta('secretaria', function () {
+      return naParede(P, 'secretaria', { pass: 0.85, score: function (r, p, a) { var w = temVao(Z, p, a, r.w > r.h ? r.w : r.h, Z.janelas) ? -2 : 0; return w + (P.its.some(function (q) { return q.id === 'sofa' && dist(q, r) < 2; }) ? 2 : 0); } });
+    }, true);
+    if (!s) return null;
+    var K = D(cadeiraId || 'cadeira'), c = cen(s), r, rot = s.rot;
+    if (rot === 0) r = { x: c.x - K.w / 2, y: s.y - 0.02 - K.d, w: K.w, h: K.d };
+    else if (rot === 180) r = { x: c.x - K.w / 2, y: s.y + s.h + 0.02, w: K.w, h: K.d };
+    else if (rot === 90) r = { x: s.x + s.w + 0.02, y: c.y - K.w / 2, w: K.d, h: K.w };
+    else r = { x: s.x - 0.02 - K.d, y: c.y - K.w / 2, w: K.d, h: K.w };
+    var sv = P.livres; P.livres = sv.filter(function (z) { return !ov(z, r); });
+    var cad = poe(P, cadeiraId || 'cadeira', r, (rot + 180) % 360, 0, { secretaria: true }); P.livres = sv;
+    return s;
+  }
+  function quartoSolteiro(P) {
+    var Z = P.Z, A = Z.L * Z.C;
+    var b = null;
+    if (A >= 11.5 && Math.min(Z.L, Z.C) >= 3.0) { b = cama(P, 'cama', true); if (b) { cabeceiras(P, b, true); } }
+    if (!b) { b = cama(P, 'cama_solteiro', false); if (b) cabeceiras(P, b, false); }
+    if (!b) return;
+    tenta('roupeiro', function () { return naParede(P, 'roupeiro', { pass: 0.75, score: function (r, p, a) { return Math.min(a, wallLen(Z, p) - a - (p === 'cima' || p === 'baixo' ? r.w : r.h)) * 0.3; } }); }, true);
+    secretariaCom(P);
+    if (b.id === 'cama') tenta('comoda', function () { return naParede(P, 'comoda', { pass: 0.7 }); }, true);
+  }
+  function escritorio(P) {
+    var Z = P.Z;
+    secretariaCom(P);
+    tenta('estante', function () { return naParede(P, 'estante', { pass: 0.6 }); }, true);
+    if (Z.L * Z.C >= 9) {
+      var C = D('cadeirao'), best = null;
+      paredes(Z).forEach(function (p) {
+        var Lw = wallLen(Z, p);
+        [0.15, Lw - C.w - 0.15].forEach(function (a) { var r = onWall(Z, p, a, C.w, C.d); if (cabe(P, r) && (!best)) best = { r: r, p: p }; });
+      });
+      if (best) poe(P, 'cadeirao', best.r, rotOf(best.p));
     }
-    placed.push(item('mesa_jantar', r, hor ? 0 : 90));
-    var pos = seis ? [-0.6, 0, 0.6] : [-0.42, 0.42];
-    pos.forEach(function (o) {
+    if (Z.L * Z.C >= 12) tenta('aparador', function () { return naParede(P, 'aparador', { pass: 0.5 }); }, true);
+  }
+  function hall(P) {
+    var Z = P.Z, estreito = Math.min(Z.L, Z.C);
+    if (estreito < 1.25) return;
+    tenta('aparador', function () {
+      var d = D('aparador'); if (estreito - d.d < 0.9) return null;
+      return naParede(P, 'aparador', { pass: 0.85, score: function (r, p, a) { return -wallLen(Z, p) * 0.2 + Math.abs(a + d.w / 2 - wallLen(Z, p) / 2) * 0.1; } });
+    }, true);
+  }
+  function varanda(P) {
+    var Z = P.Z; if (Math.min(Z.L, Z.C) < 1.15 || Z.L * Z.C < 2.4) return;
+    tenta('varanda', function () {
+      var T = D('varanda'), K = D('cadeira_ext'), best = null;
+      [Z.L >= Z.C, Z.L < Z.C].forEach(function (hor) {
+        var caixa = hor ? { w: T.w + 2 * (K.d + 0.03), h: Math.max(T.d, K.w) } : { w: Math.max(T.w, K.w), h: T.d + 2 * (K.d + 0.03) };
+        for (var x = 0.03; x <= Z.L - caixa.w - 0.03 + 1e-6; x += 0.05) for (var y = 0.03; y <= Z.C - caixa.h - 0.03 + 1e-6; y += 0.05) {
+          var bx = { x: x, y: y, w: caixa.w, h: caixa.h }; if (!cabe(P, bx)) continue;
+          var sc = Math.abs(cen(bx).x - Z.L / 2) * 0.5 + Math.abs(cen(bx).y - Z.C / 2) * 0.5 + (hor === (Z.L >= Z.C) ? 0 : 0.5); if (!best || sc < best.sc) best = { sc: sc, b: bx, hor: hor };
+        }
+      });
+      if (!best) return null;
+      var bx = best.b, hor = best.hor, r = hor ? { x: bx.x + K.d + 0.03, y: bx.y + (bx.h - T.d) / 2, w: T.w, h: T.d } : { x: bx.x + (bx.w - T.w) / 2, y: bx.y + K.d + 0.03, w: T.w, h: T.d };
+      var mesa = poe(P, 'varanda', r, 0); if (!mesa) return null;
       [1, -1].forEach(function (sg) {
-        var c = hor ? { x: r.x + tw / 2 + o - K.w / 2, y: sg > 0 ? r.y + th + 0.08 : r.y - 0.08 - K.d, w: K.w, h: K.d }
-          : { x: sg > 0 ? r.x + tw + 0.08 : r.x - 0.08 - K.d, y: r.y + th / 2 + o - K.w / 2, w: K.d, h: K.w };
-        if (livre(c, Z, placed)) placed.push(item('cadeira', c, hor ? (sg > 0 ? 180 : 0) : (sg > 0 ? 90 : 270)));
+        var c = cen(mesa), q = hor ? { x: sg > 0 ? mesa.x + mesa.w + 0.03 : mesa.x - 0.03 - K.d, y: c.y - K.w / 2, w: K.d, h: K.w } : { x: c.x - K.w / 2, y: sg > 0 ? mesa.y + mesa.h + 0.03 : mesa.y - 0.03 - K.d, w: K.w, h: K.d };
+        poe(P, 'cadeira_ext', q, hor ? (sg > 0 ? 270 : 90) : (sg > 0 ? 0 : 180), 0, { parte: true });
       });
-    });
-    return placed;
+      return mesa;
+    }, true);
   }
-  // ---- quarto ----
-  function quarto(Z, casal) {
-    var B = CAT.cama, N = CAT.cabeceira, O = CAT.comoda, best = null;
-    ['cima', 'esq', 'dir', 'baixo'].forEach(function (p) {
-      var perp = (p === 'cima' || p === 'baixo') ? Z.C : Z.L; if (perp < B.d + 0.6) return;
-      var Lw = wallLen(Z, p);
-      for (var a = 0; a <= Lw - B.w + 1e-6; a += 0.05) {
-        var r = onWall(Z, p, a, B.w, B.d); if (!livre(r, Z, [])) continue;
-        var nc = 0;[a - 0.05 - N.w, a + B.w + 0.05].forEach(function (b) { var q = onWall(Z, p, b, N.w, N.d); if (livre(q, Z, [r])) nc++; });
-        var win = (Z.janelas || []).some(function (j) { return j.parede === p && j.inicio < a + B.w && j.inicio + j.largura > a; });
-        var sc = (2 - nc) * 0.9 + (win ? 0.8 : 0) + Math.abs(a + B.w / 2 - Lw / 2) * 0.25 + (blocked(Z, p, false).length ? 0.3 : 0);
-        if (!best || sc < best.sc - 1e-9) best = { sc: sc, p: p, a: a, r: r };
-      }
-    });
-    if (!best) return [];
-    var placed = [item('cama', best.r, rotOf(best.p))], p = best.p;
-    [-1, 1].forEach(function (sg) {
-      var a = sg < 0 ? best.a - 0.05 - N.w : best.a + B.w + 0.05, r = onWall(Z, p, a, N.w, N.d);
-      if (livre(r, Z, placed)) placed.push(item('cabeceira', r, rotOf(p)));
-    });
-    // cómoda: parede em frente à cama (com passagem) ou paredes laterais
-    var cands = [];
-    var o = opp(p), perp = (p === 'cima' || p === 'baixo') ? Z.C : Z.L;
-    if (perp - B.d >= O.d + 0.7) cands.push([o, best.a + B.w / 2]);
-    [p === 'cima' || p === 'baixo' ? 'esq' : 'cima', p === 'cima' || p === 'baixo' ? 'dir' : 'baixo'].forEach(function (w) { cands.push([w, wallLen(Z, w) / 2]); });
-    cands.some(function (c) {
-      var L = wallLen(Z, c[0]);
-      for (var k = 0; k < 9; k++) {
-        var alvo = Math.min(L - O.w / 2, Math.max(O.w / 2, c[1] + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4));
-        var sp = spot(Z, c[0], O.w, alvo, false); if (!sp) continue;
-        var r = onWall(Z, c[0], sp.a, O.w, O.d), lado = { x: r.x - 0.5, y: r.y - 0.5, w: r.w + 1, h: r.h + 1 };
-        if (livre(r, Z, placed) && !placed.some(function (q) { return q.id === 'cama' && ov(lado, q); })) { placed.push(item('comoda', r, rotOf(c[0]))); return true; }
-      }
-      return false;
-    });
-    return placed;
-  }
+
+  // ---------- divisões grandes: zona de estar + zona de jantar ----------
   function sub(Z, x0, y0, x1, y1) {
     function vao(v) {
       var o = { parede: v.parede, inicio: v.inicio, largura: v.largura };
@@ -175,30 +367,40 @@
     var ab = []; if (y0 > 0) ab.push('cima'); if (y1 < Z.C) ab.push('baixo'); if (x0 > 0) ab.push('esq'); if (x1 < Z.L) ab.push('dir');
     return { L: x1 - x0, C: y1 - y0, ox: x0, oy: y0, abertas: ab, portas: (Z.portas || []).map(vao).filter(Boolean), janelas: (Z.janelas || []).map(vao).filter(Boolean) };
   }
-  function shift(list, z) { return list.map(function (i) { return Object.assign({}, i, { x: i.x + z.ox, y: i.y + z.oy }); }); }
-  function layout(room) {
+  function shift(list, z) { return list.map(function (i) { var o = {}; for (var k in i) o[k] = i[k]; o.x += z.ox; o.y += z.oy; return o; }); }
+
+  function layout(room, opt) {
+    OPT = opt || null; cur = {};
+    for (var kk in CAT) { var L0 = cands(kk); if (L0[0]) usa(kk, L0[0]); }
     var Z = { L: +room.largura || 0, C: +room.comprimento || 0, portas: room.portas || [], janelas: room.janelas || [] }, A = Z.L * Z.C, t = room.tipo;
     if (Z.L < 1 || Z.C < 1) return [];
+    var P = novo(Z), out;
     if (t === 'sala' || t === 'sala_cozinha') {
       var longo = Math.max(Z.L, Z.C);
       if (longo >= 6 && A >= (t === 'sala' ? 22 : 26)) {
-        var hor = Z.L >= Z.C, k = t === 'sala' ? 0.58 : 0.55, cut = longo * k;
-        // estar do lado com mais janela
+        var hor = Z.L >= Z.C, k = t === 'sala' ? 0.56 : 0.52, cut = longo * k;
         var winA = Z.janelas.filter(function (j) { return j.parede === (hor ? 'esq' : 'cima'); }).length, winB = Z.janelas.filter(function (j) { return j.parede === (hor ? 'dir' : 'baixo'); }).length;
-        var estarPrimeiro = winA >= winB;
-        var za, zb;
-        if (hor) { za = estarPrimeiro ? sub(Z, 0, 0, cut, Z.C) : sub(Z, Z.L - cut, 0, Z.L, Z.C); zb = estarPrimeiro ? sub(Z, cut, 0, Z.L, Z.C) : sub(Z, 0, 0, Z.L - cut, Z.C); }
-        else { za = estarPrimeiro ? sub(Z, 0, 0, Z.L, cut) : sub(Z, 0, Z.C - cut, Z.L, Z.C); zb = estarPrimeiro ? sub(Z, 0, cut, Z.L, Z.C) : sub(Z, 0, 0, Z.L, Z.C - cut); }
-        return shift(estar(za), za).concat(shift(jantar(zb, zb.L * zb.C >= 14), zb));
+        var ep = winA >= winB, za, zb;
+        if (hor) { za = ep ? sub(Z, 0, 0, cut, Z.C) : sub(Z, Z.L - cut, 0, Z.L, Z.C); zb = ep ? sub(Z, cut, 0, Z.L, Z.C) : sub(Z, 0, 0, Z.L - cut, Z.C); }
+        else { za = ep ? sub(Z, 0, 0, Z.L, cut) : sub(Z, 0, Z.C - cut, Z.L, Z.C); zb = ep ? sub(Z, 0, cut, Z.L, Z.C) : sub(Z, 0, 0, Z.L, Z.C - cut); }
+        var Pa = novo(za), Pb = novo(zb); estar(Pa); jantar(Pb, t === 'sala');
+        out = shift(Pa.its, za).concat(shift(Pb.its, zb));
+      } else {
+        estar(P);
+        if (A >= 15) mesaLivre(P, 'mesa_jantar', 'cadeira', true, P.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv'; }));
+        out = P.its;
       }
-      return estar(Z);
-    }
-    if (t === 'quarto_casal' || t === 'quarto') return quarto(Z, t === 'quarto_casal');
-    if (t === 'cozinha' && A >= 11 && Math.min(Z.L, Z.C) >= 2.8) {
-      // mesa de jantar ao centro só se couber com passagens
-      return jantar(Z, false);
-    }
-    return [];
+    } else if (t === 'quarto_casal') { quartoCasal(P); out = P.its; }
+    else if (t === 'quarto') { quartoSolteiro(P); out = P.its; }
+    else if (t === 'escritorio') { escritorio(P); out = P.its; }
+    else if (t === 'cozinha') { if (A >= 8) mesaLivre(P, 'mesa_jantar', 'cadeira', true, null, { inset: 0.6, recuo: 0 }); out = P.its; }
+    else if (t === 'hall') { hall(P); out = P.its; }
+    else if (t === 'varanda') { varanda(P); out = P.its; }
+    else out = [];
+    // tapetes primeiro (ficam por baixo)
+    out.sort(function (a, b) { return (CAT[b.id].chao ? 1 : 0) - (CAT[a.id].chao ? 1 : 0); });
+    OPT = null; cur = {};
+    return out;
   }
   G.MOB = { CAT: CAT, TIPOS: TIPOS, layout: layout };
 })(typeof window !== 'undefined' ? window : globalThis);

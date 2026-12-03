@@ -21,14 +21,25 @@ Responde APENAS com um objeto JSON, sem texto à volta:
 Regras:
 - Usa as cotas escritas na planta; se não houver, estima pela escala ou pelo tamanho de portas (≈0,80 m) e camas desenhadas.
 - Para divisões em L ou irregulares, dá o retângulo principal utilizável.
-- "quarto_casal" para a suite ou o maior quarto; "quarto" para os outros. "sala_cozinha" quando sala e cozinha estão no mesmo espaço aberto.
+- "quarto_casal" para a suite ou o maior quarto; "quarto" para os outros quartos. "varanda" para varandas, terraços e marquises. "hall" para entradas e corredores. "sala_cozinha" quando sala e cozinha estão no mesmo espaço aberto.
 - "parede" e "inicio": "cima"/"baixo" medem da esquerda para a direita; "esq"/"dir" medem de cima para baixo.
 - Inclui corredores, I.S. e varandas mas com o tipo certo.
 - Números com ponto decimal. Se as imagens não forem uma planta de casa, devolve {"erro":"não parece uma planta"}.
 ${notas ? 'Informação dada pelo cliente: ' + notas : ''}`;
 
+// limite simples por IP (por instância): 5 plantas por hora
+const VEZES = new Map();
+function limite(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim(), agora = Date.now();
+  const L = (VEZES.get(ip) || []).filter(t => agora - t < 3600e3);
+  if (L.length >= 5) { VEZES.set(ip, L); return false; }
+  L.push(agora); VEZES.set(ip, L);
+  if (VEZES.size > 5000) VEZES.clear();
+  return true;
+}
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido' });
+  if (!limite(req)) return res.status(429).json({ erro: 'Já analisou várias plantas na última hora. Tente mais tarde ou contacte-nos: +351 938 584 134.' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ erro: 'Serviço ainda não configurado.' });
   const { imagens, notas } = req.body || {};
   if (!Array.isArray(imagens) || !imagens.length) return res.status(400).json({ erro: 'Envie pelo menos uma imagem da planta.' });
