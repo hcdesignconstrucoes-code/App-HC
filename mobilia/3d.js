@@ -94,6 +94,20 @@
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { cil(g, r, h, cor, s[0] * (w / 2 - ins), 0, s[1] * (d / 2 - ins), o, 12, r * 0.8); });
   }
   function corPes(m, def) { var p = m.pes || ''; if (/^#/.test(p)) return p; if (p === 'metal' || m.metal) return '#9a9c9e'; if (m.madeira && /^#/.test(m.madeira)) return m.madeira; return def || '#5a3f2c'; }
+  // perna inclinada (cilindro ou caixa) do ponto (x0,0,z0) no chão até (x1,h,z1)
+  function pernaInc(g, x0, z0, x1, z1, h, r, cor, o, quad, r2) {
+    var a = new T.Vector3(x0, 0, z0), b = new T.Vector3(x1, h, z1), v = b.clone().sub(a), L = v.length();
+    var geo = quad ? new T.BoxGeometry(r * 2, L, (r2 || r) * 2) : new T.CylinderGeometry(r2 == null ? r : r2, r, L, 14);
+    var me = sombra(new T.Mesh(geo, cor && cor.isMaterial ? cor : mat(cor, o)));
+    me.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.clone().normalize()); me.position.copy(a.clone().add(b).multiplyScalar(0.5)); g.add(me); return me;
+  }
+  // tampo retangular com cantos arredondados (raio r)
+  function tampoRet(g, W, D, t, mt, y, r) {
+    r = Math.min(r, W / 2.1, D / 2.1); var s = new T.Shape(), a = -W / 2, b = -D / 2;
+    s.moveTo(a + r, b); s.lineTo(a + W - r, b); s.quadraticCurveTo(a + W, b, a + W, b + r); s.lineTo(a + W, b + D - r); s.quadraticCurveTo(a + W, b + D, a + W - r, b + D); s.lineTo(a + r, b + D); s.quadraticCurveTo(a, b + D, a, b + D - r); s.lineTo(a, b + r); s.quadraticCurveTo(a, b, a + r, b);
+    var geo = new T.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 10 }); geo.rotateX(-Math.PI / 2);
+    var me = sombra(new T.Mesh(geo, mt && mt.isMaterial ? mt : mat(mt))); me.position.y = y; g.add(me); return me;
+  }
   function metalO(m) { return (m.pes === 'metal' || m.metal) ? { r: 0.35, m: 0.45 } : null; }
 
   // ---------- construtores (frente para +z; W ao longo da frente, D em profundidade, H altura; metros) ----------
@@ -183,15 +197,25 @@
   MOV.cadeirao = function (g, W, D, H, m) {
     if (m.sofa) { sofaCorpo(g, W, D, H, m); return; }
     var c = m.cor || '#c8925e', f = m.forma || 'pernas', wood = m.madeira || '#8a6240';
+    if (m.repousa) {
+      var dc = D * 0.64, m2 = Object.assign({}, m, { repousa: 0 }), gc = new T.Group(); gc.position.z = -D / 2 + dc / 2; g.add(gc); MOV.cadeirao(gc, W * 0.8, dc, H, m2);
+      var ow = W * 0.62, od = D * 0.3, oh = (m.assentoH || 45) / 100 - 0.03, oz = D / 2 - od / 2;
+      if (m.basePe === 'estrela' || m.forma === 'giratoria') { cil(g, ow * 0.32, 0.02, '#a8a9ab', 0, 0, oz, { r: 0.3, m: 0.8 }); cil(g, 0.03, 0.18, '#a8a9ab', 0, 0.02, oz, { r: 0.3, m: 0.8 }); }
+      else pernas(g, ow * 0.8, od * 0.8, 0.12, corPes(m, '#2b2b2b'), 0.015, 0.04);
+      var ot = elip(g, ow, od, oh - 0.19, c, 0, 0.19, oz, { r: 0.95, tex: CTX.tec }); return;
+    }
     if (m.concha || /jolie|evani|matilda|liara|sernin|tatiana|amanda|keluna/i.test(m.nome || '')) {
       var R = W / 2, gir = f === 'giratoria' || /girat/i.test(m.nome || ''), lg = m.pesH ? m.pesH / 100 : gir ? 0.2 : 0.17;
-      if (gir) { cil(g, R * 0.6, 0.025, '#3a3a3a', 0, 0, 0, { r: 0.35, m: 0.6 }); cil(g, 0.04, lg - 0.025, '#3a3a3a', 0, 0.025, 0, { r: 0.35, m: 0.6 }); }
+      var bpc = m.pes && /^#/.test(m.pes) ? m.pes : '#3a3a3a', bpo = /^#[0-4]/.test(bpc) ? { r: 0.35, m: 0.6 } : { r: 0.3, m: 0.8 };
+      if (gir && m.basePe === 'cone') { cil(g, R * 0.25, lg, bpc, 0, 0, 0, { r: 0.9, tex: CTX.tec }, 32, R * 0.55); }
+      else if (gir && m.basePe === 'estrela') { for (var si = 0; si < 4; si++) { var sa = Math.PI / 4 + si * Math.PI / 2; pernaInc(g, Math.cos(sa) * R * 0.7, Math.sin(sa) * R * 0.7, 0, 0, 0.05, 0.015, bpc, bpo, true, 0.03); } cil(g, 0.035, lg - 0.04, bpc, 0, 0.04, 0, bpo, 16); }
+      else if (gir) { cil(g, R * 0.6, 0.025, bpc, 0, 0, 0, bpo); cil(g, 0.04, lg - 0.025, bpc, 0, 0.025, 0, bpo); }
       else pernas(g, W * 0.78, D * 0.78, lg, corPes(m, '#2b2b2b'), 0.017, 0.06, /ferro|aço|metal/i.test((m.nome || '') + (m.pes || '')) ? { r: 0.35, m: 0.5 } : /^#/.test(m.pes || '') || /carvalho|madeira/i.test(m.nome || '') ? { r: 0.6, tex: 'madeira' } : null);
       var st = m.assentoH ? m.assentoH / 100 : 0.44, aH = m.bracoH ? m.bracoH / 100 : Math.min(0.62, H - 0.08), th = Math.min(0.1, W * 0.13);
       var bz = new T.Group(); g.add(bz); bz.scale.z = D / W;
       elip(bz, W * 0.97, W * 0.97, st - 0.1 - lg, tom(c, 0.93), 0, lg, 0, { r: 0.95, tex: CTX.tec });
       var cu = elip(bz, W - 2 * th - 0.01, W * 0.86, 0.11, tom(c, 1.04), 0, st - 0.11, W * 0.04, { r: 0.95, tex: CTX.tec });
-      concha(bz, R, H - lg, lg, c, m.abre || 1.3, 0, Math.max(0.3, Math.min(1, (aH - lg) / (H - lg))), th);
+      concha(bz, R, H - lg, lg, c, m.abre || 1.3, 0, m.hf || Math.max(0.3, Math.min(1, (aH - lg) / (H - lg))), th);
       return;
     }
     if (f === 'giratoria') { cil(g, Math.min(W, D) * 0.32, 0.03, '#3a3a3a', 0, 0, 0, { r: 0.4, m: 0.6 }); cil(g, 0.04, 0.16, '#3a3a3a', 0, 0.03, 0, { r: 0.4, m: 0.6 }); }
@@ -343,19 +367,53 @@
     caixa(g, W, 0.012, D, mt, 0, 0, 0);
     if (m.franjas) [-1, 1].forEach(function (s2) { for (var i = 0; i < W / 0.02; i++) caixa(g, 0.004, 0.003, 0.05, c, -W / 2 + i * 0.02 + 0.01, 0, s2 * (D / 2 + 0.025)); });
   };
+  // mesas de jantar: m.base pe|coluna|cone|aranha|abertas|conicas|pedestal|metal_u|cavalete|pernas ; m.perna quadrada|retangular ; m.pernaW (cm) ; m.tampoH (cm) ; m.cantos (raio cm) ; m.basecor
   MOV.mesa_jantar = function (g, W, D, H, m, it) {
-    var c = m.cor || '#d8b98f', red = (it && it.redonda) || /Ø|redond/i.test(m.nome || ''), oval = m.oval || /oval/i.test(m.nome || ''), pe = m.base === 'pe' || red, bc = m.basecor || tom(c, 0.78), top = 0.04;
-    var tp = corpo(c); if (red || oval) elip(g, W, D, top, tp, 0, H - top, 0); else caixa(g, W, top, D, tp, 0, H - top, 0);
-    if (pe) { cil(g, 0.08, H - top, bc, 0, 0, 0, null, 24, 0.12); elip(g, Math.min(W, D) * 0.55, Math.min(W, D) * 0.55, 0.03, bc, 0, 0, 0); if (oval && W > 1.5) { cil(g, 0.07, H - top, bc, -W * 0.25, 0, 0, null, 24, 0.1); cil(g, 0.07, H - top, bc, W * 0.25, 0, 0, null, 24, 0.1); } }
-    else if (red || oval) pernas(g, W * 0.72, D * 0.72, H - top, bc, 0.03, 0.04, m.metal ? { r: 0.3, m: 0.7 } : { r: 0.6, tex: 'madeira' });
-    else pernas(g, W, D, H - top, bc, m.perna === 'quadrada' ? 0.035 : 0.03, 0.09, m.metal ? { r: 0.3, m: 0.7 } : { r: 0.6, tex: 'madeira' });
+    var c = m.cor || '#d8b98f', nm = m.nome || '', red = (it && it.redonda) || /Ø|redond/i.test(nm), oval = m.oval || /oval/i.test(nm);
+    var b = m.base || (red ? 'pe' : (m.metal ? 'metal_u' : 'pernas')), top = (m.tampoH || 4) / 100, lh = H - top, mn = Math.min(W, D);
+    var met = m.metal || b === 'metal_u', bc = m.basecor || (met ? '#1f1f1f' : tom(c, 0.78));
+    var mo = met ? { r: 0.35, m: 0.6 } : (/^(pe|coluna|cone)$/.test(b) && CTX.mad === 'pedra' && !m.basecor ? { r: 0.85, tex: 'pedra' } : { r: 0.6, tex: 'madeira' });
+    var tp = corpo(c);
+    if (red || oval) elip(g, W, D, top, tp, 0, lh, 0); else if (m.cantos) tampoRet(g, W, D, top, tp, lh, m.cantos / 100); else caixa(g, W, top, D, tp, 0, lh, 0);
+    var pw = (m.pernaW || 6) / 200, quad = m.perna === 'quadrada' || m.perna === 'retangular';
+    if (b === 'pe') { cil(g, 0.08, lh, bc, 0, 0, 0, mo, 24, 0.12); elip(g, mn * 0.55, mn * 0.55, 0.03, bc, 0, 0, 0, mo); if (oval && W > 1.5) { cil(g, 0.07, lh, bc, -W * 0.25, 0, 0, mo, 24, 0.1); cil(g, 0.07, lh, bc, W * 0.25, 0, 0, mo, 24, 0.1); } }
+    else if (b === 'coluna') { var cr = mn * (m.colR || 0.2); if (oval && W > 1.5) [-1, 1].forEach(function (s2) { cil(g, cr * 0.8, lh, bc, s2 * W * 0.22, 0, 0, mo, 40); }); else cil(g, cr, lh, bc, 0, 0, 0, mo, 48); }
+    else if (b === 'cone') { var cc = cil(g, mn * 0.11, lh, bc, 0, 0, 0, mo, 48, mn * 0.3); if (oval) cc.scale.x = W / D; }
+    else if (b === 'aranha') { var hy = lh * 0.42; cil(g, 0.045, lh - hy, bc, 0, hy, 0, mo, 20); for (var k = 0; k < 4; k++) { var an = Math.PI / 4 + k * Math.PI / 2, rr = mn * 0.36; pernaInc(g, Math.cos(an) * rr, Math.sin(an) * rr, Math.cos(an) * 0.04, Math.sin(an) * 0.04, hy + 0.04, 0.022, bc, mo, false, 0.032); } }
+    else if (b === 'abertas' || b === 'conicas') {
+      var ix = red || oval ? W * 0.3 : W / 2 - 0.12, iz = red || oval ? D * 0.3 : D / 2 - 0.12, sp = b === 'abertas' ? 0.07 : 0.03;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { pernaInc(g, q[0] * (ix + sp), q[1] * (iz + sp * 0.6), q[0] * ix, q[1] * iz, lh, b === 'conicas' ? pw * 0.55 : pw, bc, mo, quad, b === 'conicas' ? pw : (m.perna === 'retangular' ? pw * 0.6 : null)); });
+      if (!(red || oval)) [-1, 1].forEach(function (s2) { caixa(g, W - 0.3, 0.07, 0.02, bc, 0, lh - 0.07, s2 * (iz - 0.02), mo); });
+    }
+    else if (b === 'pedestal') { caixa(g, W * 0.42, lh, Math.max(0.12, D * 0.22), bc, 0, 0, 0, mo); caixa(g, W * 0.55, 0.04, D * 0.55, bc, 0, 0, 0, mo); }
+    else if (b === 'metal_u') { var tw = 0.04, xx = W / 2 - 0.1; [-1, 1].forEach(function (s2) { [-1, 1].forEach(function (s3) { caixa(g, tw, lh, tw, bc, s2 * xx, 0, s3 * (D / 2 - 0.08), mo); }); caixa(g, tw, tw, D - 0.12, bc, s2 * xx, 0, 0, mo); caixa(g, tw, tw, D - 0.12, bc, s2 * xx, lh - tw, 0, mo); }); }
+    else if (b === 'cavalete') { [-1, 1].forEach(function (s2) { caixa(g, 0.06, lh, D * 0.7, bc, s2 * (W / 2 - 0.18), 0, 0, mo); caixa(g, 0.08, 0.05, D * 0.8, bc, s2 * (W / 2 - 0.18), 0, 0, mo); }); caixa(g, W - 0.36, 0.06, 0.04, bc, 0, lh * 0.25, 0, mo); }
+    else if (red || oval) pernas(g, W * 0.72, D * 0.72, lh, bc, pw, 0.04, mo);
+    else if (quad) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { caixa(g, pw * 2, lh, (m.perna === 'retangular' ? pw * 1.2 : pw * 2), bc, q[0] * (W / 2 - 0.06), 0, q[1] * (D / 2 - 0.06), mo); });
+    else pernas(g, W, D, lh, bc, pw * 0.85, 0.09, mo);
   };
   MOV.cadeira = function (g, W, D, H, m) {
     var c = m.cor || '#e3aaa6', pc = corPes(m, '#6b4a32'), sy = 0.45, nm = m.nome || '';
+    if (m.estilo === 'wishbone') {
+      var wc2 = corPes(m, '#b48a5a'), wo2 = { r: 0.6, tex: 'madeira' }, rail = sy + 0.27, rr2 = W / 2 - 0.03;
+      [[-1, 1], [1, 1]].forEach(function (q) { cil(g, 0.018, sy, wc2, q[0] * (W / 2 - 0.04), 0, q[1] * (D / 2 - 0.04), wo2, 12, 0.015); });
+      var zc = -D / 2 + 0.03 + D * 0.3;
+      [-1, 1].forEach(function (s2) { pernaInc(g, s2 * (W / 2 - 0.05), -D / 2 + 0.06, s2 * rr2, zc, rail, 0.016, wc2, wo2, false, 0.019); });
+      caixa(g, W - 0.04, 0.03, D - 0.06, wc2, 0, sy - 0.05, 0.01, wo2);
+      caixa(g, W - 0.08, 0.025, D - 0.1, mat('#d8c7a4', { r: 1, tex: 'juta' }), 0, sy - 0.03, 0.01);
+      var tor = sombra(new T.Mesh(new T.TorusGeometry(rr2, 0.02, 10, 40, Math.PI), mat(wc2, wo2))); tor.rotation.x = Math.PI / 2; tor.rotation.z = Math.PI; tor.position.set(0, rail, zc); tor.scale.y = (D * 0.3) / rr2; g.add(tor);
+      caixa(g, 0.06, 0.2, 0.015, wc2, 0, sy + 0.02, -D / 2 + 0.04, wo2); [-1, 1].forEach(function (s2) { pernaInc(g, s2 * 0.02, -D / 2 + 0.04, s2 * 0.09, -D / 2 + 0.035, 0.07, 0.03, wc2, wo2, true, 0.008).position.y += sy + 0.2; });
+      return;
+    }
+    if (m.encostoCurvo) {
+      pernas(g, W, D, sy - 0.05, pc, 0.016, 0.05, metalO(m) || (/^#[4-9a-f]/i.test(pc) ? { r: 0.6, tex: 'madeira' } : null));
+      almofada(g, W, 0.08, D * 0.9, c, 0, sy - 0.06, 0.02, 0.035);
+      var bz2 = new T.Group(); g.add(bz2); bz2.scale.z = D / W; concha(bz2, W / 2, H - sy + 0.04, sy - 0.04, c, 0.75, 0, 1, 0.05); return;
+    }
     if (m.concha || /jolie|nairea|zantria/i.test(nm)) {
       pernas(g, W * 0.85, D * 0.85, sy - 0.05, /nairea/i.test(nm) ? '#3b2a20' : corPes(m, '#2b2b2b'), 0.013, 0.05, /^#[a-f0-9]{6}$/i.test(m.pes || '') && !/^#[0-3]/.test(m.pes) ? { r: 0.6, tex: 'madeira' } : { r: 0.4, m: 0.4 });
       elip(g, W * 0.95, D * 0.9, 0.08, c, 0, sy - 0.06, 0.02, { r: 0.95, tex: CTX.tec });
-      var R = W / 2, bz = new T.Group(); g.add(bz); bz.scale.z = D / W; concha(bz, R, Math.max(H - sy + 0.06, 0.25), sy - 0.06, c, /zantria/i.test(nm) ? 1.25 : 1.05, 0, /zantria/i.test(nm) ? 0.6 : 0.75, 0.04); return;
+      var R = W / 2, bz = new T.Group(); g.add(bz); bz.scale.z = D / W; concha(bz, R, Math.max(H - sy + 0.06, 0.25), sy - 0.06, c, m.abre || (/zantria/i.test(nm) ? 1.25 : 1.05), 0, m.hf || (/zantria/i.test(nm) ? 0.6 : 0.75), 0.045); return;
     }
     if (/olea|keluna|carbalis|uish|visby/i.test(nm)) {
       var wc = /escur/i.test(nm) ? '#4a3426' : '#b48a5a', bracos = /olea|carbalis|visby/i.test(nm) || m.bracos;
