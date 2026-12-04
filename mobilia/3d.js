@@ -319,10 +319,28 @@
     caixa(g, tw, tw * 0.57, 0.035, '#121212', 0, tvY + 0.08, -D / 2 + 0.12, { r: 0.25 });
     caixa(g, 0.28, 0.08, 0.16, '#121212', 0, tvY, -D / 2 + 0.12);
   };
+  // tapetes: m.padrao liso|borda|riscas|relevo|geometrico|berbere|trancado ; m.cor2 (cor do desenho) ; m.redondo
+  var TXT = {};
+  function texTapete(pad, c, c2, W, D, tx) {
+    var key = pad + c + c2 + W + D; if (TXT[key]) return TXT[key];
+    var N = 512, cv = document.createElement('canvas'); cv.width = N; cv.height = Math.round(N * D / W); var x = cv.getContext('2d'), w = cv.width, h = cv.height, i, j, r = rnd(key.length * 13);
+    x.fillStyle = c; x.fillRect(0, 0, w, h); x.strokeStyle = c2; x.fillStyle = c2;
+    if (pad === 'borda') { x.lineWidth = w * 0.06; x.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1); x.lineWidth = 2; x.strokeRect(w * 0.12, w * 0.12, w * 0.76, h - w * 0.24); }
+    else if (pad === 'riscas') { for (i = 0; i < h; i += h / 18) { x.globalAlpha = 0.35 + r() * 0.4; x.fillRect(0, i, w, h / 40 + r() * h / 50); } x.globalAlpha = 1; }
+    else if (pad === 'relevo') { x.globalAlpha = 0.35; x.lineWidth = 3; for (i = -h; i < w + h; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h * 0.6, h); x.stroke(); } x.globalAlpha = 1; }
+    else if (pad === 'geometrico') { x.lineWidth = 4; var s2 = w / 6; for (i = 0; i < 6; i++) for (j = 0; j < Math.ceil(h / s2); j++) { x.beginPath(); x.arc(i * s2 + s2 / 2, j * s2 + s2 / 2, s2 * 0.32, (i + j) % 2 ? 0 : Math.PI, (i + j) % 2 ? Math.PI : Math.PI * 2); x.stroke(); } }
+    else if (pad === 'berbere') { x.lineWidth = 3; var s3 = w / 5; for (i = 0; i < 5; i++) for (j = 0; j < Math.ceil(h / s3); j++) { var cx = i * s3 + s3 / 2, cy = j * s3 + s3 / 2; x.beginPath(); x.moveTo(cx - s3 / 2, cy); x.lineTo(cx, cy - s3 / 2); x.lineTo(cx + s3 / 2, cy); x.lineTo(cx, cy + s3 / 2); x.closePath(); x.stroke(); } }
+    else if (pad === 'trancado') { for (i = 0; i < w; i += 16) for (j = 0; j < h; j += 16) { x.fillStyle = ((i + j) / 16) % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.08)'; x.fillRect(i, j, 16, 16); } }
+    for (i = 0; i < 6000; i++) { x.fillStyle = 'rgba(0,0,0,' + r() * 0.05 + ')'; x.fillRect(r() * w, r() * h, 1.5, 1.5); }
+    var t = new T.CanvasTexture(cv); if (T.sRGBEncoding) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return (TXT[key] = t);
+  }
   MOV.tapete = function (g, W, D, H, m) {
     var c = m.cor || '#e8dfcf', n = ((m.nome || '') + ' ' + (m.desc || '')).toLowerCase(), tx = /juta/.test(n) ? 'juta' : /lã|algodão/.test(n) ? 'linho' : 'chenille';
-    caixa(g, W, 0.012, D, c, 0, 0, 0, { r: 1, tex: tx });
-    caixa(g, W - 0.16, 0.013, D - 0.16, tom(c, 1.05), 0, 0, 0, { r: 1, tex: tx });
+    var pad = m.padrao || (tx === 'juta' ? 'trancado' : 'liso'), c2 = m.cor2 || '#' + tom(c, 0.72).getHexString();
+    var mt = new T.MeshStandardMaterial({ map: texTapete(pad, c, c2, W, D, tx), roughness: 1, bumpMap: textura2(tx), bumpScale: tx === 'juta' ? 0.004 : 0.002 }); mt.envMapIntensity = 0.3;
+    if (m.redondo || /redond|Ø/i.test(m.nome || '')) { var e = elip(g, W, D, 0.012, mt, 0, 0, 0); return; }
+    caixa(g, W, 0.012, D, mt, 0, 0, 0);
+    if (m.franjas) [-1, 1].forEach(function (s2) { for (var i = 0; i < W / 0.02; i++) caixa(g, 0.004, 0.003, 0.05, c, -W / 2 + i * 0.02 + 0.01, 0, s2 * (D / 2 + 0.025)); });
   };
   MOV.mesa_jantar = function (g, W, D, H, m, it) {
     var c = m.cor || '#d8b98f', red = (it && it.redonda) || /Ø|redond/i.test(m.nome || ''), oval = m.oval || /oval/i.test(m.nome || ''), pe = m.base === 'pe' || red, bc = m.basecor || tom(c, 0.78), top = 0.04;
@@ -425,9 +443,14 @@
     for (var q = 0; q < nd; q++) caixa(g, 0.015, 0.28, 0.02, '#b49a72', -W / 2 + (q + 0.5) * W / nd + (q % 2 ? -1 : 1) * (W / nd / 2 - 0.05), leg + (H - leg) * 0.48, D / 2 + 0.01);
   };
   MOV.secretaria = function (g, W, D, H, m) {
-    var c = m.cor || '#d8b98f', pc = /aço|metal/i.test(m.nome || '') ? '#2b2b2b' : tom(c, 0.75), top = 0.03;
-    caixa(g, W, top, D, corpo(c), 0, H - top); pernas(g, W, D, H - top, pc, 0.016, 0.04);
-    caixa(g, W * 0.4, 0.12, D * 0.85, c, W * 0.22, H - top - 0.12); caixa(g, 0.1, 0.012, 0.015, tom(c, 0.5), W * 0.22, H - top - 0.07, D * 0.43);
+    var c = m.cor || '#d8b98f', met = m.metal || /aço|metal|ferro/i.test(m.nome || ''), pc = m.base || (met ? '#2b2b2b' : tom(c, 0.75)), top = 0.03, mo = met ? { r: 0.35, m: 0.6 } : { r: 0.6, tex: 'madeira' };
+    var tc = m.tampo || c; caixa(g, W, top, D, m.tampo ? mat(m.tampo, { r: 0.6, tex: 'madeira' }) : corpo(c), 0, H - top);
+    var gw = m.gaveteiro ? Math.min(0.42, W * 0.35) : 0, gx = m.gaveteiro === 'esq' ? -W / 2 + gw / 2 : W / 2 - gw / 2;
+    if (gw) { caixa(g, gw, H - top - 0.03, D - 0.04, met ? mat(c, { r: 0.35, m: 0.5 }) : corpo(c), gx, 0.03, 0); for (var i = 0; i < 3; i++) { var yy = 0.05 + i * (H - top - 0.08) / 3; caixa(g, gw - 0.02, (H - top - 0.08) / 3 - 0.01, 0.01, matFrente(tom(c, 0.97), m.relevo || 'liso', gw, 0.2), gx, yy, D / 2 - 0.015); caixa(g, 0.1, 0.012, 0.015, tom(c, 0.5), gx, yy + (H - top - 0.08) / 6, D / 2 - 0.004); } }
+    if (m.perna === 'aro') [-1, 1].forEach(function (s2) { if (gw && s2 === (m.gaveteiro === 'esq' ? -1 : 1)) return; var x = s2 * (W / 2 - 0.03); caixa(g, 0.03, H - top, 0.03, pc, x, 0, D / 2 - 0.05, mo); caixa(g, 0.03, H - top, 0.03, pc, x, 0, -D / 2 + 0.05, mo); caixa(g, 0.03, 0.03, D - 0.1, pc, x, 0, 0, mo); caixa(g, 0.03, 0.03, D - 0.1, pc, x, H - top - 0.03, 0, mo); });
+    else [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { if (gw && q[0] === (m.gaveteiro === 'esq' ? -1 : 1)) return; cil(g, met ? 0.014 : 0.02, H - top, pc, q[0] * (W / 2 - 0.05), 0, q[1] * (D / 2 - 0.05), mo, 12, met ? 0.014 : 0.015); });
+    var ng = m.gavetas == null ? (gw ? 0 : 1) : +m.gavetas;
+    for (var k = 0; k < ng; k++) { var gwid = Math.min(0.5, (W - 0.2) / ng), xx = ng === 1 ? (gw ? -W * 0.1 : W * 0.15) : -W / 2 + 0.1 + gwid * (k + 0.5); caixa(g, gwid - 0.02, 0.11, D * 0.85, c, xx, H - top - 0.11); caixa(g, gwid - 0.03, 0.09, 0.008, matFrente(m.corFrente || tom(c, 0.97), m.relevo || 'liso', gwid, 0.09), xx, H - top - 0.1, D * 0.425 + 0.004); caixa(g, 0.08, 0.01, 0.012, tom(c, 0.5), xx, H - top - 0.06, D * 0.425 + 0.01); }
     caixa(g, 0.34, 0.22, 0.02, '#1a1a1a', -W * 0.15, H, -D / 2 + 0.12, { r: 0.3 }); caixa(g, 0.05, 0.08, 0.08, '#1a1a1a', -W * 0.15, H, -D / 2 + 0.13);
   };
   MOV.estante = function (g, W, D, H, m) {
@@ -454,14 +477,23 @@
     else almofada(g, W, H, D, c, 0, 0, 0, 0.06);
   };
   MOV.candeeiro = function (g, W, D, H, m) {
-    var c = m.cor || '#2b2b2b', f = m.forma || 'abajur', ab = m.abajur || '#efe8da', mo = { r: 0.35, m: 0.6 };
+    var c = m.cor || '#2b2b2b', f = m.forma || 'abajur', ab = m.abajur || '#efe8da', mo = { r: 0.35, m: 0.6 }, sr = Math.max(W, 0.3) * 0.5;
+    if (f === 'cone' || f === 'ceramica') {
+      var bh = H - 0.45, bm = f === 'cone' ? { r: 0.6, tex: 'madeira' } : { r: 0.25 };
+      if (f === 'cone') cil(g, 0.06, bh, c, 0, 0, 0, bm, 32, 0.13);
+      else { var pts = []; for (var i = 0; i <= 16; i++) { var t = i / 16; pts.push(new T.Vector2(0.06 + 0.1 * Math.sin(Math.PI * (0.15 + t * 0.85)) + (t < 0.05 ? 0.02 : 0), t * bh)); } pts.push(new T.Vector2(0.03, bh)); var la = sombra(new T.Mesh(new T.LatheGeometry(pts, 36), mat(c, bm))); g.add(la); }
+      cil(g, 0.008, 0.12, '#9a9c9e', 0, bh, 0, mo, 8);
+      cil(g, sr * 0.85, 0.45 * 0.75, ab, 0, bh + 0.05, 0, { em: '#ffe9c0', r: 1 }, 40, sr);
+      return;
+    }
+    if (f === 'tripe') { [0, 1, 2].forEach(function (k) { var a = k * 2.094, lg = cil(g, 0.012, H - 0.3, c, 0, 0, 0, { r: 0.6, tex: 'madeira' }, 8); lg.position.set(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12); lg.rotation.set(Math.sin(a) * 0.14, 0, -Math.cos(a) * 0.14); }); cil(g, sr, 0.3, ab, 0, H - 0.32, 0, { em: '#ffe9c0', r: 1 }, 36, sr * 1.15); return; }
     cil(g, Math.min(W, D) * 0.45, 0.025, c, 0, 0, 0, mo, 28);
-    if (f === 'arco') { cil(g, 0.012, H * 0.75, c, 0, 0.02, 0, mo, 10); var a = cil(g, 0.01, 0.45, c, 0.18, H * 0.72, 0, mo, 10); a.rotation.z = -1.1; cil(g, 0.09, 0.08, c, 0.38, H * 0.78, 0, mo, 24, 0.03); return; }
-    if (f === 'cogumelo') { cil(g, 0.012, H - 0.12, c, 0, 0.02, 0, mo, 10); var s = new T.Mesh(new T.SphereGeometry(0.18, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat(ab, { em: '#ffe9c0', r: 1 })); s.position.y = H - 0.12; g.add(s); return; }
+    if (f === 'arco') { cil(g, 0.012, H * 0.75, c, 0, 0.02, 0, mo, 10); var a2 = cil(g, 0.01, 0.45, c, 0.18, H * 0.72, 0, mo, 10); a2.rotation.z = -1.1; cil(g, 0.09, 0.08, c, 0.38, H * 0.78, 0, mo, 24, 0.03); return; }
+    if (f === 'cogumelo') { cil(g, 0.012, H - 0.12, c, 0, 0.02, 0, mo, 10); var s3 = new T.Mesh(new T.SphereGeometry(0.18, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat(ab, { em: '#ffe9c0', r: 1 })); s3.position.y = H - 0.12; g.add(s3); return; }
+    if (f === 'led') { cil(g, 0.012, H - 0.06, c, 0, 0.02, 0, mo, 10); cil(g, 0.1, 0.05, c, 0, H - 0.06, 0, mo, 24, 0.12); cil(g, 0.095, 0.004, '#fff8e8', 0, H - 0.064, 0, { em: '#ffefc8', r: 1 }, 24); return; }
     cil(g, 0.012, H - 0.25, c, 0, 0.02, 0, mo, 10);
-    cil(g, Math.max(W, 0.3) * 0.5, 0.3, ab, 0, H - 0.3, 0, { em: '#ffe9c0', r: 1 }, 36, Math.max(W, 0.3) * 0.58);
+    cil(g, sr, 0.3, ab, 0, H - 0.3, 0, { em: '#ffe9c0', r: 1 }, 36, sr * 1.16);
   };
-
   // reflexos suaves (ambiente de estúdio) para metal, vidro e vernizes
   function ambiente(r) {
     if (r.__env) return r.__env;
@@ -607,7 +639,7 @@
   function enquadra(cam, s, asp, k) {
     var b = s.bb || { w: s.w, h: s.h, d: s.d, x: 0, y: s.h / 2, z: 0 };
     var r = Math.sqrt(b.w * b.w + b.d * b.d + b.h * b.h) / 2 + (s.cad ? 0.45 : 0), fov = 30 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(fov / 2) * asp), dist = r / Math.sin(Math.min(fov, hf) / 2) * (k || 1.12), ang = 0.6;
-    var ty = b.y - b.h * 0.05; cam.position.set(b.x + Math.sin(ang) * dist * 0.86, ty + dist * 0.46, b.z + Math.cos(ang) * dist * 0.86); cam.lookAt(b.x, ty, b.z); s.alvo = [b.x, ty, b.z];
+    var ty = b.y - b.h * 0.03; if (b.h > 1.4 * Math.max(b.w, b.d)) dist *= 1.12; cam.position.set(b.x + Math.sin(ang) * dist * 0.86, ty + dist * 0.46, b.z + Math.cos(ang) * dist * 0.86); cam.lookAt(b.x, ty, b.z); s.alvo = [b.x, ty, b.z];
   }
   var mini = null, fila = Promise.resolve(), cacheMini = {};
   function miniatura(m, px) {
