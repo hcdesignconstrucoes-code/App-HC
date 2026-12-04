@@ -45,19 +45,25 @@ RESPONDE APENAS COM JSON (sem texto à volta):
 {
  "escala": "escala escrita, ex. 1:50, ou null",
  "area_total_m2": área do piso se estiver escrita, ou null,
- "cotas": [ {"a":[x,y], "b":[x,y], "metros": valor} ],   // até 8 cotas escritas na planta, com os dois extremos do que medem
+ "cotas": [ {"a":[x,y], "b":[x,y], "metros": valor} ],
  "divisoes": [ {
    "nome": "nome escrito ou deduzido (ex.: Sala, Cozinha, Quarto 1, Suite, I.S. 1, Hall)",
    "tipo": um de ${TIPOS.join(', ')},
-   "poligono": [[x,y], ...],   // face interior das paredes, sentido horário, 4 pontos se retangular
-   "largura_m": n, "comprimento_m": n,   // a tua estimativa em metros do retângulo que envolve o polígono (largura = ao longo de x)
-   "portas": [ {"a":[x,y], "b":[x,y], "abre": "dentro|fora|correr|vao"} ],   // a e b = extremos do vão, sobre a linha da parede
-   "janelas": [ {"a":[x,y], "b":[x,y], "porta": true|false} ],   // porta true = porta-janela / porta de varanda
+   "poligono": [[x,y], ...],
+   "largura_m": n, "comprimento_m": n,
+   "portas": [ {"a":[x,y], "b":[x,y], "abre": "dentro|fora|correr|vao"} ],
+   "janelas": [ {"a":[x,y], "b":[x,y], "porta": true|false} ],
    "pontos": [ {"x":n, "y":n, "tipo": um de ${PONTOS.join(', ')}} ],
    "fixos": [ {"x0":n, "y0":n, "x1":n, "y1":n, "tipo": um de ${FIXOS.join(', ')}} ]
  } ],
  "notas": "dúvidas importantes ou null"
 }
+SOBRE OS CAMPOS
+- poligono: face interior das paredes, sentido horário, 4 pontos se for retangular.
+- largura_m e comprimento_m: a tua estimativa em metros do retângulo que envolve o polígono (largura ao longo de x).
+- portas e janelas: a e b são os extremos do vão, sobre a linha da parede. porta true = porta-janela ou porta de varanda.
+- cotas: até 8 cotas escritas na planta, com os dois extremos do que medem.
+- JSON válido: números com ponto decimal (12.5, nunca 12,5), sem comentários, sem vírgulas a mais.
 REGRAS
 - "quarto_casal" para a suite ou o maior quarto; "quarto" para os outros. "varanda" para varandas, terraços e marquises. "hall" para entradas e corredores.
 - Inclui todas as divisões (também I.S., corredores, varandas e lavandaria), cada uma com o tipo certo. A escada não é divisão: põe-na como fixo "escada" da divisão onde está.
@@ -70,7 +76,7 @@ const promptEstilo = () => `Estas fotos mostram uma casa (como está agora, ou c
 Identifica o estilo de decoração e o que deve orientar a escolha dos móveis. Responde APENAS com JSON:
 {"estilo": "nome curto em português (ex.: Japandi, Nórdico, Moderno minimalista, Industrial, Clássico, Rústico, Mediterrânico, Boho, Contemporâneo)",
  "resumo": "uma frase sobre o ambiente",
- "cores": ["#rrggbb", ...]  // 3 a 6 cores principais dos móveis e têxteis (não das paredes)
+ "cores": ["#rrggbb", ...] (3 a 6 cores principais dos móveis e têxteis, não das paredes),
  "madeira": "clara" | "media" | "escura" | "nenhuma",
  "metal": "preto" | "dourado" | "inox" | "nenhum",
  "tecidos": palavras de: boucle, linho, algodao, veludo, chenille, pele, juta, la,
@@ -110,9 +116,29 @@ async function pergunta(model, blocks, texto, pensar, maxTok) {
   if (!r.ok && pensar && /thinking/i.test(JSON.stringify(j))) { delete corpo.thinking; corpo.max_tokens = Math.min(maxTok, 16000); r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo) }); j = await r.json(); }
   if (!r.ok) throw new Error((j && j.error && j.error.message) || 'Erro na análise');
   const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-  const m = txt.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error('Não foi possível ler a planta.');
-  return JSON.parse(m[0].replace(/\/\/[^\n"]*$/gm, ''));
+  const r1 = lerJSON(txt);
+  if (r1) return r1;
+  // a resposta veio com JSON mal formado: pede só a correção (rápido e barato)
+  const fx = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: process.env.MOB_MODEL_RAPIDO || 'claude-sonnet-5-5', max_tokens: 16000, messages: [{ role: 'user', content: 'Corrige este JSON para ficar válido, sem mudar os dados. Responde só com o JSON corrigido.\n\n' + txt.slice(0, 120000) }] }) });
+  const fj = await fx.json().catch(() => ({}));
+  const r2 = lerJSON((fj.content || []).filter(c => c.type === 'text').map(c => c.text).join(''));
+  if (r2) return r2;
+  throw new Error('Não foi possível ler a planta. Tente outra vez.');
+}
+// lê o JSON da resposta e corrige os erros mais comuns (comentários, vírgulas a mais, decimais com vírgula)
+function lerJSON(txt) {
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  let t = txt.slice(a, b + 1);
+  const tenta = x => { try { return JSON.parse(x); } catch (e) { return null; } };
+  let o = tenta(t); if (o) return o;
+  t = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"\\])\/\/[^\n]*/g, '$1');
+  t = t.replace(/,(\s*[\]}])/g, '$1');
+  o = tenta(t); if (o) return o;
+  t = t.replace(/(\[\s*-?\d+),(\d+)(\s*,\s*-?\d+),(\d+)(\s*\])/g, '$1.$2$3.$4$5').replace(/(:\s*-?\d+),(\d+)(\s*[,}])/g, '$1.$2$3');
+  t = t.replace(/\bNaN\b|\bundefined\b/g, 'null').replace(/([{,]\s*)([A-Za-z_][\w]*)(\s*:)/g, '$1"$2"$3');
+  return tenta(t);
 }
 const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : NaN; };
 const r2 = x => Math.round(x * 100) / 100;
@@ -254,3 +280,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.converte = converte;
+module.exports.lerJSON = lerJSON;
