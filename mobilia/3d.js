@@ -29,7 +29,7 @@
     else if (tipo === 'veludo') { for (i = 0; i < 60; i++) { var g = x.createRadialGradient(r() * N, r() * N, 0, r() * N, r() * N, 30 + r() * 50); g.addColorStop(0, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N); } ruido(0.03, 1500); }
     else if (tipo === 'juta') { for (var a = 0; a < N; a += 6) for (var b = 0; b < N; b += 6) { x.fillStyle = 'rgba(0,0,0,' + (((a + b) / 6) % 2 ? 0.14 : 0.04 + r() * 0.05) + ')'; x.fillRect(a, b, 5, 5); } }
     else if (tipo === 'madeira') { for (k = 0; k < 70; k++) { var y0 = r() * N, amp = 2 + r() * 6, al = 0.03 + r() * 0.1; x.strokeStyle = 'rgba(60,30,10,' + al + ')'; x.lineWidth = 0.6 + r() * 1.8; x.beginPath(); for (var q = 0; q <= N; q += 8) x.lineTo(q, y0 + Math.sin(q / (20 + k % 7 * 6) + k) * amp); x.stroke(); } for (k = 0; k < 4; k++) { x.strokeStyle = 'rgba(60,30,10,.18)'; x.beginPath(); x.ellipse(r() * N, r() * N, 6 + r() * 8, 2 + r() * 3, 0, 0, 6.3); x.stroke(); } }
-    else if (tipo === 'pedra') { for (k = 0; k < 40; k++) { x.fillStyle = 'rgba(120,100,70,' + (0.03 + r() * 0.07) + ')'; x.fillRect(0, r() * N, N, 1 + r() * 4); } for (i = 0; i < 260; i++) { x.fillStyle = 'rgba(90,70,50,' + (0.1 + r() * 0.2) + ')'; x.beginPath(); x.ellipse(r() * N, r() * N, 0.6 + r() * 2.2, 0.4 + r(), 0, 0, 6.3); x.fill(); } }
+    else if (tipo === 'pedra') { for (k = 0; k < 14; k++) { x.fillStyle = 'rgba(120,100,70,' + (0.015 + r() * 0.03) + ')'; x.fillRect(0, r() * N, N, 1 + r() * 3); } for (i = 0; i < 1800; i++) { x.fillStyle = 'rgba(70,60,50,' + (r() * 0.08) + ')'; x.fillRect(r() * N, r() * N, 1, 1); } for (i = 0; i < 260; i++) { x.fillStyle = 'rgba(90,70,50,' + (0.1 + r() * 0.2) + ')'; x.beginPath(); x.ellipse(r() * N, r() * N, 0.6 + r() * 2.2, 0.4 + r(), 0, 0, 6.3); x.fill(); } }
     else if (tipo === 'marmore') { x.lineWidth = 1; for (k = 0; k < 14; k++) { x.strokeStyle = 'rgba(255,255,255,' + (0.15 + r() * 0.3) + ')'; x.beginPath(); var px = r() * N, py = r() * N; x.moveTo(px, py); for (var t = 0; t < 12; t++) { px += (r() - 0.3) * 40; py += (r() - 0.5) * 30; x.lineTo(px, py); } x.stroke(); } ruido(0.05, 1500); }
     else if (tipo === 'metal') { for (k = 0; k < N; k++) { x.fillStyle = 'rgba(0,0,0,' + (r() * 0.06) + ')'; x.fillRect(0, k, N, 1); } }
     else ruido(0.04, 2500);
@@ -39,7 +39,7 @@
   function tecidoDe(m) { var n = ((m && (m.nome + ' ' + (m.desc || ''))) || '').toLowerCase(); if (/bouclé|boucle|ovelha|tosquia|pelo de carneiro/.test(n)) return 'boucle'; if (/chenille|pelúcia|cotelê/.test(n)) return 'chenille'; if (/veludo/.test(n)) return 'veludo'; if (/linho|algodão/.test(n)) return 'linho'; if (/polipele|pele/.test(n)) return 'pele'; if (/juta|vime|rattan|fibra/.test(n)) return 'juta'; return 'tecido'; }
   function madeiraDe(m) { var n = ((m && (m.nome + ' ' + (m.desc || ''))) || '').toLowerCase(); if (/mármore|marmore/.test(n)) return 'marmore'; if (/travertino|pedra|cimento|dolomit/.test(n)) return 'pedra'; if (/madeira|manga|carvalho|acácia|mindi|nogueira|teca|pinho|olmo|freixo|seringueira|borracha|bambu/.test(n)) return 'madeira'; if (/inox|aço|ferro|alumínio|metal/.test(n)) return 'metal'; if (/vidro/.test(n)) return 'vidro'; return 'liso'; }
   // material do corpo do móvel conforme o material do modelo
-  function corpo(cor) { var t = CTX.mad; if (t === 'metal') return mat(cor, { r: 0.32, m: 0.75, tex: 'metal' }); if (t === 'vidro') return mat(cor, { r: 0.08, op: 0.7 }); if (t === 'liso') return mat(cor, { r: 0.55 }); return mat(cor, { r: t === 'marmore' ? 0.3 : 0.7, tex: t }); }
+  function corpo(cor) { var t = CTX.mad; if (t === 'metal') return mat(cor, { r: 0.32, m: 0.75, tex: 'metal' }); if (t === 'vidro') return mat(cor, { r: 0.04, op: 0.42, m: 0.1 }); if (t === 'liso') return mat(cor, { r: 0.55 }); return mat(cor, { r: t === 'marmore' ? 0.3 : 0.7, tex: t }); }
   function lin(c) { var k = (c && c.isColor) ? c.clone() : new T.Color(c || '#cccccc'); return k.convertSRGBToLinear(); }
   var cacheMat = {};
   function mat(cor, o) {
@@ -54,27 +54,40 @@
   }
   function tom(hex, f) { var c = new T.Color(hex || '#cccccc'); c.multiplyScalar(f); return c; }
   function sombra(m) { m.castShadow = true; m.receiveShadow = true; return m; }
-  function caixa(g, w, h, d, cor, x, y, z, o) { var m = sombra(new T.Mesh(new T.BoxGeometry(Math.max(w, 0.005), Math.max(h, 0.005), Math.max(d, 0.005)), cor && cor.isMaterial ? cor : mat(cor, o))); m.position.set(x || 0, (y || 0) + h / 2, z || 0); g.add(m); return m; }
+  function caixa(g, w, h, d, cor, x, y, z, o) { var m = sombra(new T.Mesh(new T.BoxGeometry(Math.max(w, 0.005), Math.max(h, 0.005), Math.max(d, 0.005), CTX.seg ? Math.max(1, Math.ceil(w / 0.05)) : 1), cor && cor.isMaterial ? cor : mat(cor, o))); m.position.set(x || 0, (y || 0) + h / 2, z || 0); g.add(m); return m; }
   function cil(g, r, h, cor, x, y, z, o, seg, r2) { var m = sombra(new T.Mesh(new T.CylinderGeometry(r, r2 == null ? r : r2, Math.max(h, 0.004), seg || 40), cor && cor.isMaterial ? cor : mat(cor, o))); m.position.set(x || 0, (y || 0) + h / 2, z || 0); g.add(m); return m; }
   function elip(g, w, d, h, cor, x, y, z, o) { var m = cil(g, 0.5, h, cor, x, y, z, o); m.scale.set(w, 1, d); return m; }
   // caixa com cantos arredondados (estofos)
   function almofada(g, w, h, d, cor, x, y, z, r) {
     r = Math.min(r == null ? 0.05 : r, w / 2.2, h / 2.2, d / 2.2);
     var s = new T.Shape(), a = -w / 2, b = -h / 2;
-    s.moveTo(a + r, b); s.lineTo(a + w - r, b); s.quadraticCurveTo(a + w, b, a + w, b + r); s.lineTo(a + w, b + h - r); s.quadraticCurveTo(a + w, b + h, a + w - r, b + h);
-    s.lineTo(a + r, b + h); s.quadraticCurveTo(a, b + h, a, b + h - r); s.lineTo(a, b + r); s.quadraticCurveTo(a, b, a + r, b);
+    s.moveTo(a + r, b); if (CTX.seg) for (var q = 1, nq = Math.ceil((w - 2 * r) / 0.05); q < nq; q++) s.lineTo(a + r + (w - 2 * r) * q / nq, b); s.lineTo(a + w - r, b); s.quadraticCurveTo(a + w, b, a + w, b + r); s.lineTo(a + w, b + h - r); s.quadraticCurveTo(a + w, b + h, a + w - r, b + h);
+    if (CTX.seg) for (var q2 = 1, nq2 = Math.ceil((w - 2 * r) / 0.05); q2 < nq2; q2++) s.lineTo(a + w - r - (w - 2 * r) * q2 / nq2, b + h); s.lineTo(a + r, b + h); s.quadraticCurveTo(a, b + h, a, b + h - r); s.lineTo(a, b + r); s.quadraticCurveTo(a, b, a + r, b);
     var geo = new T.ExtrudeGeometry(s, { depth: Math.max(d - 2 * r, 0.01), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.9, bevelSegments: 3, curveSegments: 6 });
     geo.translate(0, 0, -Math.max(d - 2 * r, 0.01) / 2);
     var tt = CTX.tec, m = sombra(new T.Mesh(geo, mat(cor, tt === 'pele' ? { r: 0.45 } : { r: 0.95, tex: tt }))); m.position.set(x || 0, (y || 0) + h / 2, z || 0); g.add(m); return m;
   }
-  // encosto em concha: arco de parede grossa que envolve as costas e os lados
-  function concha(g, R, H, y, cor, abre, z) {
-    abre = abre || 1.25; var th = 0.07, start = Math.PI / 2 - abre * Math.PI / 2 + Math.PI, len = abre * Math.PI;
-    var mt = mat(cor, CTX.tec === 'pele' ? { r: 0.45 } : { r: 0.95, tex: CTX.tec }), mt2 = mat(tom(cor, 0.93), { r: 0.95, tex: CTX.tec });
-    var out = sombra(new T.Mesh(new T.CylinderGeometry(R, R, H, 40, 1, true, start, len), mt)); out.material.side = T.DoubleSide;
-    var inn = sombra(new T.Mesh(new T.CylinderGeometry(R - th, R - th, H, 40, 1, true, start, len), mt2));
-    var topo = sombra(new T.Mesh(new T.RingGeometry(R - th, R, 40, 1, start - Math.PI / 2, len), mt)); topo.rotation.x = -Math.PI / 2; topo.rotation.z = 0; topo.position.y = H / 2; topo.material.side = T.DoubleSide;
-    var gg = new T.Group(); gg.add(out); gg.add(inn); gg.add(topo); gg.position.set(0, y + H / 2, z || 0); g.add(gg); return gg;
+  // encosto em concha: parede grossa com topo arredondado que envolve as costas e desce para a frente (braços)
+  function concha(g, R, H, y, cor, abre, z, hf, th) {
+    abre = abre || 1.25; hf = hf == null ? 0.55 : hf; th = th || Math.min(0.09, R * 0.22);
+    var A = abre * Math.PI / 2, N = 48, prof = [], k, i;
+    // perfil (d = recuo para dentro desde a face exterior, y)
+    prof.push([0, 0]); prof.push([0, 1]);
+    for (k = 1; k < 8; k++) { var t = Math.PI * k / 8; prof.push([th / 2 - Math.cos(t) * th / 2, 1, Math.sin(t) * th / 2]); }
+    prof.push([th, 1]); prof.push([th, 0]);
+    var pos = [], idx = [], K = prof.length;
+    function alt(a) { var t = Math.min(1, Math.max(0, (Math.abs(a) / A - 0.3) / 0.7)); return H * (hf + (1 - hf) * (0.5 + 0.5 * Math.cos(Math.PI * t))); }
+    function ponto(a, p) { var h = alt(a), d = p[0], yy = p[1] ? h - th / 2 + (p[2] || 0) : 0; if (p[1] && p.length < 3) yy = h - th / 2; return [(R - d) * Math.sin(a), yy, -(R - d) * Math.cos(a)]; }
+    for (i = 0; i <= N; i++) { var a = -A + 2 * A * i / N; for (k = 0; k < K; k++) { var q = ponto(a, prof[k]); pos.push(q[0], q[1], q[2]); } }
+    for (i = 0; i < N; i++) for (k = 0; k < K - 1; k++) { var a0 = i * K + k, b0 = (i + 1) * K + k; idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1); }
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    // tampas das pontas
+    var cp = [], ci = [];
+    [-A, A].forEach(function (a, s) { var b = cp.length / 3; for (k = 0; k < K; k++) { var q = ponto(a, prof[k]); cp.push(q[0], q[1], q[2]); } for (k = 1; k < K - 1; k++) { if (s) ci.push(b, b + k, b + k + 1); else ci.push(b, b + k + 1, b + k); } });
+    var gc = new T.BufferGeometry(); gc.setAttribute('position', new T.Float32BufferAttribute(cp, 3)); gc.setIndex(ci); gc.computeVertexNormals();
+    var mt = mat(cor, CTX.tec === 'pele' ? { r: 0.45 } : { r: 0.95, tex: CTX.tec });
+    var gg = new T.Group(), m1 = sombra(new T.Mesh(geo, mt)), m2 = sombra(new T.Mesh(gc, mt)); m1.material.side = T.DoubleSide; gg.add(m1); gg.add(m2);
+    gg.position.set(0, y, z || 0); g.add(gg); return gg;
   }
   function pernas(g, w, d, h, cor, r, ins, o) {
     ins = ins == null ? 0.05 : ins; r = r || 0.02;
@@ -85,39 +98,99 @@
 
   // ---------- construtores (frente para +z; W ao longo da frente, D em profundidade, H altura; metros) ----------
   var MOV = {};
+  // dobra um grupo em arco (sofás de linhas curvas/sinuosas): o centro do arco fica à frente (+z)
+  function dobrar(g, R, W, D) {
+    g.updateMatrixWorld(true); var inv = new T.Matrix4().copy(g.matrixWorld).invert(), ms = [];
+    g.traverse(function (o) { if (o.isMesh) ms.push(o); });
+    ms.forEach(function (o) {
+      var rel = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), geo = o.geometry.clone(); geo.applyMatrix4(rel);
+      var p = geo.attributes.position, n = geo.attributes.normal;
+      for (var i = 0; i < p.count; i++) {
+        var x = p.getX(i), z = p.getZ(i), th = x / R, r = R - z, cs = Math.cos(th), sn = Math.sin(th);
+        p.setX(i, r * sn); p.setZ(i, R - r * cs);
+        if (n) { var nx = n.getX(i), nz = n.getZ(i); n.setX(i, nx * cs - nz * sn); n.setZ(i, nx * sn + nz * cs); }
+      }
+      p.needsUpdate = true; if (n) n.needsUpdate = true; geo.computeBoundingSphere();
+      o.parent.remove(o); o.geometry = geo; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); g.add(o);
+    });
+    var bb = new T.Box3().setFromObject(g), sz = new T.Vector3(), ct = new T.Vector3(); bb.getSize(sz); bb.getCenter(ct);
+    var sx = W / sz.x, sz2 = D / sz.z; g.children.forEach(function (o) { o.position.set(-ct.x * sx, 0, -ct.z * sz2); o.scale.set(sx, 1, sz2); });
+  }
+  // sofá paramétrico: braco (largo|fino|redondo|bloco|madeira|nenhum), bracoH, assentoH, encosto (almofadas|fixo), nEnc, assentos,
+  // pes (escondidos|madeira|metal|#hex), pesH, base:'madeira' (estrado de madeira), curvo, planta:'curva', rolos (almofadas redondas), extra (almofadas soltas)
+  function sofaCorpo(g, W, D, H, m, lados) {
+    var c = m.cor || '#cdbfa8', pes = m.pes || 'escondidos', br = m.braco || 'largo', baixo = H < 0.78;
+    var curvo = !!m.curvo || br === 'redondo', sem = br === 'nenhum';
+    lados = lados || [-1, 1];
+    var legH = m.pesH != null ? m.pesH / 100 : (pes === 'escondidos' ? 0.03 : 0.12), y0 = legH;
+    if (m.base === 'madeira') {
+      var wd = corPes(m, '#b8916a'); pernas(g, W - 0.1, D - 0.1, legH, tom(wd, 0.8), 0.025, 0.06, { r: 0.6, tex: 'madeira' });
+      almofada(g, W, 0.06, D, wd, 0, legH, 0, 0.015); g.children[g.children.length - 1].material = mat(wd, { r: 0.6, tex: 'madeira' }); y0 = legH + 0.06;
+    } else if (pes === 'escondidos') caixa(g, W - 0.1, legH, D - 0.12, tom(c, 0.45), 0, 0, 0);
+    else pernas(g, W - 0.04, D - 0.04, legH, corPes(m, '#4a3426'), pes === 'metal' ? 0.012 : 0.022, 0.08, metalO(m), 0);
+    var aw = sem ? 0 : (m.bracoW ? m.bracoW / 100 : ({ fino: 0.1, madeira: 0.07, redondo: baixo ? 0.27 : 0.24, bloco: 0.3, largo: 0.2 })[br] || 0.2);
+    var armH = m.bracoH ? m.bracoH / 100 : (baixo ? H - 0.02 : Math.min(H, 0.64));
+    var seatTop = m.assentoH ? m.assentoH / 100 : (baixo ? 0.41 : 0.45), ct = curvo || baixo ? 0.17 : 0.14;
+    var baseH = Math.max(0.08, seatTop - ct - y0);
+    var bd = m.encostoP ? m.encostoP / 100 : (baixo ? 0.27 : 0.22);
+    var solta = m.encosto ? m.encosto === 'almofadas' : (H - seatTop > 0.36 && !baixo);
+    var rr = curvo ? 0.1 : 0.04;
+    var xL = lados.indexOf(-1) >= 0 ? aw : 0, xR = lados.indexOf(1) >= 0 ? aw : 0, iw = W - xL - xR, cx = (xL - xR) / 2;
+    // estrutura do assento
+    almofada(g, W, baseH, D, tom(c, 0.92), 0, y0, 0, Math.min(rr, 0.05));
+    // assentos
+    var n = m.assentos || (iw > 1.9 ? 3 : iw > 1.1 ? 2 : 1), cw = iw / n, sd = D - bd - 0.02;
+    for (var i = 0; i < n; i++) almofada(g, cw - 0.012, ct, sd, c, cx - iw / 2 + cw * (i + 0.5), y0 + baseH - 0.01, D / 2 - sd / 2, curvo ? 0.08 : 0.05);
+    // encosto (estrutura)
+    var topo = solta ? Math.max(armH + 0.02, H - 0.14) : H;
+    almofada(g, W, topo - y0, bd, tom(c, 0.95), 0, y0, -D / 2 + bd / 2, curvo ? Math.min(0.13, bd * 0.45) : 0.06);
+    // almofadas soltas do encosto
+    if (solta) {
+      var ne = m.nEnc || n, ew = iw / ne, eh = H - seatTop + 0.03;
+      for (var j = 0; j < ne; j++) { var a = almofada(g, ew - 0.02, eh, 0.18, tom(c, 1.03), cx - iw / 2 + ew * (j + 0.5), seatTop - 0.03, -D / 2 + bd + 0.07, 0.08); a.rotation.x = -0.12; }
+    }
+    // braços
+    if (!sem) lados.forEach(function (s) {
+      var x = s * (W / 2 - aw / 2);
+      if (br === 'madeira') { var wc = corPes(m, '#a87a4f'); caixa(g, aw, armH - legH, D - 0.02, wc, x, legH, 0, { r: 0.6, tex: 'madeira' }); }
+      else almofada(g, aw, armH - y0, D, c, x, y0, 0, curvo ? aw * 0.48 : (br === 'bloco' ? 0.06 : 0.05));
+    });
+    // almofadas redondas / decorativas
+    if (m.rolos) [-1, 1].forEach(function (s) { var d = cil(g, 0.2, 0.12, tom(c, 1.05), 0, 0, 0, { r: 0.95, tex: CTX.tec }, 40); d.rotation.x = Math.PI / 2 - 0.25; d.position.set(cx + s * (iw / 2 - 0.32), seatTop + 0.2, -D / 2 + bd + 0.08); });
+    var ex = m.extra || 0; for (var k = 0; k < ex; k++) { var s2 = k % 2 ? 1 : -1, q = almofada(g, 0.42, 0.42, 0.13, tom(c, k % 2 ? 0.88 : 1.07), cx + s2 * (iw / 2 - 0.3 - Math.floor(k / 2) * 0.35), seatTop - 0.02, -D / 2 + bd + 0.1, 0.07); q.rotation.x = -0.25; q.rotation.z = s2 * 0.08; }
+    return { aw: aw, armH: armH, seatTop: seatTop, bd: bd, y0: y0, baseH: baseH, ct: ct, curvo: curvo };
+  }
   MOV.sofa = function (g, W, D, H, m) {
-    var c = m.cor || '#cdbfa8', pes = m.pes || 'escondidos', leg = pes === 'escondidos' ? 0.04 : 0.13, br = m.braco || 'largo', baixo = H < 0.78;
-    if (baixo && br !== 'madeira') br = 'redondo';
-    var aw = br === 'fino' ? 0.1 : br === 'madeira' ? 0.07 : br === 'redondo' ? (baixo ? 0.27 : 0.24) : 0.2, aH = baixo ? H - 0.02 : Math.min(H, 0.66);
-    if (pes === 'escondidos') caixa(g, W - 0.04, leg, D - 0.06, tom(c, 0.55), 0, 0, 0);
-    else pernas(g, W, D, leg, corPes(m, '#4a3426'), 0.022, 0.1);
-    var baseH = 0.22; almofada(g, W, baseH, D, tom(c, 0.92), 0, leg, 0, 0.04);
-    var sy = leg + baseH, sd = D - 0.26, n = W > 2 ? 3 : 2, iw = W - 2 * aw, cw = iw / n;
-    for (var i = 0; i < n; i++) { almofada(g, cw - 0.015, 0.14, sd, c, -iw / 2 + cw * (i + 0.5), sy - 0.02, 0.1, 0.06); caixa(g, cw - 0.06, 0.006, 0.006, tom(c, 0.85), -iw / 2 + cw * (i + 0.5), sy + 0.05, 0.1 + sd / 2 + 0.002); }
-    var bh = Math.max(H - sy + 0.02, 0.3);
-    almofada(g, W - 0.02, bh, baixo ? 0.3 : 0.24, tom(c, 0.96), 0, sy - 0.04, -D / 2 + (baixo ? 0.15 : 0.13), baixo ? 0.13 : 0.08);
-    if (!baixo) for (var j = 0; j < n; j++) almofada(g, cw - 0.03, Math.min(bh * 0.7, 0.42), 0.16, tom(c, 1.03), -iw / 2 + cw * (j + 0.5), sy + 0.08, -D / 2 + 0.3, 0.07);
-    if (br === 'madeira') [-1, 1].forEach(function (s) { caixa(g, aw, aH - leg, D - 0.04, corPes(m, '#a87a4f'), s * (W / 2 - aw / 2), leg); });
-    else [-1, 1].forEach(function (s) { almofada(g, aw, aH - leg, D, c, s * (W / 2 - aw / 2), leg, 0, br === 'redondo' ? aw * 0.45 : 0.05); });
-    if (baixo) [-1, 1].forEach(function (s) { almofada(g, 0.42, 0.36, 0.12, tom(c, 1.06), s * (W / 2 - aw - 0.26), sy + 0.06, -D / 2 + 0.36, 0.06); });
+    if (m.planta === 'curva') {
+      var gg = new T.Group(); CTX.seg = true; sofaCorpo(gg, W * 1.04, D * 0.86, H, m); CTX.seg = false; dobrar(gg, m.raio ? m.raio / 100 : 2.6, W, D); g.add(gg); return;
+    }
+    sofaCorpo(g, W, D, H, m);
   };
   MOV.sofa_canto = function (g, W, D, H, m) {
-    var prof = Math.min(1.0, D * 0.55), cw = 0.95, esq = m.chaise !== 'dir';
-    var gs = new T.Group(); MOV.sofa(gs, W, prof, H, Object.assign({}, m, { braco: m.braco || 'largo' })); gs.position.z = -D / 2 + prof / 2; g.add(gs);
-    var c = m.cor || '#cdbfa8', x = (esq ? -1 : 1) * (W / 2 - cw / 2), len = D - prof + 0.05, z = -D / 2 + prof + len / 2 - 0.05;
-    caixa(g, cw, 0.04, len, tom(c, 0.55), x, 0, z);
-    almofada(g, cw, 0.22, len, tom(c, 0.92), x, 0.04, z, 0.04);
-    almofada(g, cw - 0.06, 0.14, len - 0.04, c, x, 0.24, z, 0.06);
-    almofada(g, 0.2, 0.42, len, c, x + (esq ? -1 : 1) * (cw / 2 - 0.1), 0.04, z, 0.06);
+    var esq = m.chaise !== 'dir', s = esq ? -1 : 1, prof = Math.min(1.02, D * 0.6), cw = m.chaiseW ? m.chaiseW / 100 : 0.92;
+    var gs = new T.Group(), r = sofaCorpo(gs, W, prof, H, m, m.braco === 'nenhum' ? [] : [-s]); gs.position.z = -D / 2 + prof / 2; g.add(gs);
+    var c = m.cor || '#cdbfa8', aw = r.aw, x = s * (W / 2 - cw / 2), len = D - prof, z = -D / 2 + prof + len / 2;
+    if ((m.pes || 'escondidos') === 'escondidos' && m.base !== 'madeira') caixa(g, cw - 0.1, r.y0, len, tom(c, 0.45), x, 0, z - 0.03);
+    else { var gl = new T.Group(); gl.position.set(x, 0, z); g.add(gl); pernas(gl, cw - 0.04, len, r.y0, corPes(m, '#4a3426'), 0.022, 0.08, metalO(m)); }
+    almofada(g, cw, r.baseH, len + 0.02, tom(c, 0.92), x, r.y0, z - 0.01, Math.min(r.curvo ? 0.1 : 0.04, 0.05));
+    var iw = cw - aw, xi = x - s * aw / 2;
+    almofada(g, iw - 0.012, r.ct, len + prof - r.bd - 0.02, c, xi, r.y0 + r.baseH - 0.01, D / 2 - (len + prof - r.bd - 0.02) / 2, r.curvo ? 0.08 : 0.05);
+    if (m.braco !== 'nenhum') {
+      if (m.braco === 'madeira') caixa(g, aw, r.armH - 0.02, D - 0.02, corPes(m, '#a87a4f'), s * (W / 2 - aw / 2), 0.02, 0, { r: 0.6, tex: 'madeira' });
+      else almofada(g, aw, r.armH - r.y0, D, c, s * (W / 2 - aw / 2), r.y0, 0, r.curvo ? aw * 0.48 : 0.05);
+    }
   };
   MOV.cadeirao = function (g, W, D, H, m) {
     var c = m.cor || '#c8925e', f = m.forma || 'pernas', wood = m.madeira || '#8a6240';
-    if (/jolie|evani|matilda|liara|sernin|tatiana|amanda/i.test(m.nome || '')) {
-      var R = Math.min(W, D) / 2, gir = f === 'giratoria' || /girat/i.test(m.nome || '');
-      if (gir) { cil(g, R * 0.6, 0.025, '#3a3a3a', 0, 0, 0, { r: 0.35, m: 0.6 }); cil(g, 0.04, 0.2, '#3a3a3a', 0, 0.025, 0, { r: 0.35, m: 0.6 }); }
-      else pernas(g, W * 0.82, D * 0.82, 0.2, corPes(m, '#2b2b2b'), 0.016, 0.06, /ferro|aço/i.test(m.nome || '') ? { r: 0.35, m: 0.5 } : null);
-      var sy2 = 0.22; var as = elip(g, W, D, 0.2, c, 0, sy2, 0, { r: 0.95, tex: CTX.tec }); cil(g, R * 0.88, 0.1, tom(c, 1.04), 0, sy2 + 0.18, 0.04, { r: 0.95, tex: CTX.tec });
-      var cc = concha(g, R, Math.max(H - sy2 - 0.18, 0.3), sy2 + 0.18, c, 1.3); cc.scale.set(W / (2 * R), 1, D / (2 * R));
+    if (m.concha || /jolie|evani|matilda|liara|sernin|tatiana|amanda|keluna/i.test(m.nome || '')) {
+      var R = W / 2, gir = f === 'giratoria' || /girat/i.test(m.nome || ''), lg = m.pesH ? m.pesH / 100 : gir ? 0.2 : 0.17;
+      if (gir) { cil(g, R * 0.6, 0.025, '#3a3a3a', 0, 0, 0, { r: 0.35, m: 0.6 }); cil(g, 0.04, lg - 0.025, '#3a3a3a', 0, 0.025, 0, { r: 0.35, m: 0.6 }); }
+      else pernas(g, W * 0.78, D * 0.78, lg, corPes(m, '#2b2b2b'), 0.017, 0.06, /ferro|aço|metal/i.test((m.nome || '') + (m.pes || '')) ? { r: 0.35, m: 0.5 } : /^#/.test(m.pes || '') || /carvalho|madeira/i.test(m.nome || '') ? { r: 0.6, tex: 'madeira' } : null);
+      var st = m.assentoH ? m.assentoH / 100 : 0.44, aH = m.bracoH ? m.bracoH / 100 : Math.min(0.62, H - 0.08), th = Math.min(0.1, W * 0.13);
+      var bz = new T.Group(); g.add(bz); bz.scale.z = D / W;
+      elip(bz, W * 0.97, W * 0.97, st - 0.1 - lg, tom(c, 0.93), 0, lg, 0, { r: 0.95, tex: CTX.tec });
+      var cu = elip(bz, W - 2 * th - 0.01, W * 0.86, 0.11, tom(c, 1.04), 0, st - 0.11, W * 0.04, { r: 0.95, tex: CTX.tec });
+      concha(bz, R, H - lg, lg, c, m.abre || 1.3, 0, Math.max(0.3, Math.min(1, (aH - lg) / (H - lg))), th);
       return;
     }
     if (f === 'giratoria') { cil(g, Math.min(W, D) * 0.32, 0.03, '#3a3a3a', 0, 0, 0, { r: 0.4, m: 0.6 }); cil(g, 0.04, 0.16, '#3a3a3a', 0, 0.03, 0, { r: 0.4, m: 0.6 }); }
@@ -129,23 +202,120 @@
     if (f !== 'madeira') [-1, 1].forEach(function (s) { almofada(g, aw, Math.min(0.62, H) - sy + 0.08, D - 0.04, c, s * (W / 2 - aw / 2), sy - 0.06, 0, 0.05); });
     else [-1, 1].forEach(function (s) { caixa(g, 0.07, 0.03, D, wood, s * (W / 2 - 0.035), 0.6); });
   };
+  // mesas de centro / apoio: forma bloco|redonda_bloco|redonda_pe|pernas|vidro|dois_niveis|aro ; pe: cone|cilindro|cogumelo|cruz ; perna: redonda|quadrada|conica|metal ; base (#hex) ; mat (material do tampo)
   MOV.mesa = function (g, W, D, H, m, it) {
-    var c = m.cor || '#e6dccb', b = m.base && /^#/.test(m.base) ? m.base : tom(c, 0.8), f = m.forma || ((it && it.redonda) ? 'redonda_pe' : 'pernas'), red = /redond/.test(f) || (it && it.redonda), mo = m.metal ? { r: 0.3, m: 0.45 } : null;
-    var top = 0.045;
-    var tp = corpo(c);
-    if (f === 'redonda_bloco') { elip(g, W, D, H, tp, 0, 0, 0); return; }
-    if (f === 'bloco') { caixa(g, W, H, D, tp, 0, 0, 0); return; }
-    if (red) { elip(g, W, D, top, tp, 0, H - top, 0); cil(g, Math.min(W, D) * 0.22, H - top, b, 0, 0, 0, null, 32, Math.min(W, D) * 0.3); }
-    else { caixa(g, W, top, D, tp, 0, H - top, 0); pernas(g, W, D, H - top, b, 0.022, 0.06, mo); }
+    var c = m.cor || '#e6dccb', b = m.base && /^#/.test(m.base) ? m.base : tom(c, 0.8), f = m.forma || ((it && it.redonda) ? 'redonda_pe' : 'pernas'), red = /redond/.test(f) || (it && it.redonda) || !!m.oval;
+    var top = m.tampoH ? m.tampoH / 100 : 0.035, tp = corpo(c), vb = CTX.mad === 'vidro', mb = m.metal || /metal|aço|ferro|inox/.test(m.baseMat || '') ? { r: 0.3, m: 0.75 } : { r: 0.65, tex: CTX.mad === 'madeira' || m.baseMat === 'madeira' || /^#[4-6]/.test(b) ? 'madeira' : undefined };
+    if (f === 'redonda_bloco') { var dr = elip(g, W, D, H, tp, 0, 0, 0); if (m.canelado) { var nc = 36; for (var q = 0; q < nc; q++) { var an = q / nc * Math.PI * 2; cil(g, 0.012, H - 0.01, tom(c, 0.95), Math.cos(an) * W / 2, 0, Math.sin(an) * D / 2, null, 8); } } return; }
+    if (f === 'bloco') { almofada(g, W, H, D, c, 0, 0, 0, 0.008).material = tp; return; }
+    if (f === 'vidro') { var gv = mat(c, { r: 0.04, op: 0.42, m: 0.1 }); caixa(g, W, top || 0.012, D, gv, 0, H - (top || 0.012), 0); var lw = Math.min(0.12, W * 0.12); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q2) { caixa(g, lw, H - 0.012, lw, gv, q2[0] * (W / 2 - lw / 2 - 0.02), 0, q2[1] * (D / 2 - lw / 2 - 0.02)); }); return; }
+    if (f === 'dois_niveis') { var w1 = W * 0.62, lo = H - top - 0.07; caixa(g, w1, top, D, tp, -W / 2 + w1 / 2, H - top, 0); caixa(g, w1 - 0.06, 0.07, D - 0.06, b, -W / 2 + w1 / 2, lo, 0, mb); caixa(g, W - w1 + 0.005, top, D * 0.94, tp, W / 2 - (W - w1) / 2, lo - top, 0); pernas(g, W, D, lo - top, b, 0.028, 0.07, mb); return; }
+    if (red) {
+      if (m.oval) caixa(g, 0.001, 0.001, 0.001, tp, 0, 0, 0);
+      elip(g, W, D, top, tp, 0, H - top, 0);
+      var pe = m.pe || 'cone', mr = Math.min(W, D), ph = H - top;
+      if (pe === 'cilindro') elip(g, W * 0.6, D * 0.6, ph, vb ? mat(b, { r: 0.04, op: 0.55, m: 0.1 }) : b, 0, 0, 0, mb);
+      else if (pe === 'cogumelo') { cil(g, mr * 0.16, ph, b, 0, 0, 0, mb, 32, mr * 0.16); elip(g, mr * 0.55, mr * 0.55, 0.04, b, 0, 0, 0, mb); }
+      else if (pe === 'cruz') { [0, 1].forEach(function (k) { var cx2 = caixa(g, W * 0.7, ph, 0.04, b, 0, 0, 0, mb); cx2.rotation.y = k * Math.PI / 2; }); }
+      else if (pe === 'pernas') pernas(g, W * 0.75, D * 0.75, ph, b, 0.02, 0.05, mb);
+      else { var cn = cil(g, mr * 0.22, ph, b, 0, 0, 0, mb, 40, mr * 0.32); cn.scale.set(W / mr, 1, D / mr); }
+      return;
+    }
+    caixa(g, W, top, D, tp, 0, H - top, 0);
+    var pr = m.perna || (m.metal ? 'metal' : 'redonda'), lh = H - top;
+    if (pr === 'quadrada') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q3) { caixa(g, 0.05, lh, 0.05, b, q3[0] * (W / 2 - 0.05), 0, q3[1] * (D / 2 - 0.05), mb); });
+    else if (pr === 'aro') { [-1, 1].forEach(function (s2) { caixa(g, 0.02, lh, 0.02, b, s2 * (W / 2 - 0.02), 0, D / 2 - 0.02, mb); caixa(g, 0.02, lh, 0.02, b, s2 * (W / 2 - 0.02), 0, -D / 2 + 0.02, mb); caixa(g, 0.02, 0.02, D - 0.04, b, s2 * (W / 2 - 0.02), 0, 0, mb); }); caixa(g, W - 0.02, 0.03, D - 0.02, b, 0, lh - 0.03, 0, mb); }
+    else if (pr === 'conica') pernas(g, W, D, lh, b, 0.03, 0.07, mb);
+    else pernas(g, W, D, lh, b, pr === 'metal' ? 0.012 : 0.022, 0.06, mb);
+    if (m.prateleira) caixa(g, W - 0.1, 0.02, D - 0.1, m.prateleira === 'juta' ? mat('#c8ad82', { r: 1, tex: 'juta' }) : tp, 0, lh * 0.3, 0);
   };
   MOV.mesa_apoio = MOV.mesa;
+  // ---------- móveis de caixa (aparadores, móveis TV, cómodas, mesas de cabeceira) ----------
+  // m.frente: colunas da esquerda para a direita separadas por espaço; cada coluna pode empilhar partes com '/' (de cima para baixo)
+  //   P = porta, G3 = 3 gavetas, A = nicho aberto (A2 = 2 prateleiras), S = porta de correr, *2 = coluna com o dobro da largura (ex.: 'A*2')
+  // m.relevo: liso|ripado|gravado|floral|rattan|canelado ; m.puxador: nenhum|unha|barra|botao|canto|alca|aro
+  // m.pes: madeira|metal|curvo|baixo|base|suspenso|#hex ; m.pesH (cm) ; m.forma: oval|cantos ; m.tampo (#hex) + m.tampoMat
+  var TXR = {};
+  function texRelevo(tipo, w, h) {
+    var key = tipo + '|' + w.toFixed(2) + '|' + h.toFixed(2); if (TXR[key]) return TXR[key];
+    var base = TXR[tipo];
+    if (!base) {
+      var N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; var x = cv.getContext('2d'), i, j, r = rnd(tipo.length * 31 + 7);
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, N, N);
+      if (tipo === 'ripado' || tipo === 'canelado') { var n = 8; for (i = 0; i < n; i++) { var gr = x.createLinearGradient(i * N / n, 0, (i + 1) * N / n, 0); gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(0.18, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,.25)'); gr.addColorStop(0.85, 'rgba(0,0,0,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.4)'); x.fillStyle = gr; x.fillRect(i * N / n, 0, N / n, N); } }
+      else if (tipo === 'gravado') { var s = N / 4; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { var cx = i * s + s / 2, cy = j * s + s / 2; [['rgba(255,255,255,.35)', -1, -1], ['rgba(0,0,0,.30)', 1, 1], ['rgba(0,0,0,.12)', 1, -1], ['rgba(255,255,255,.15)', -1, 1]].forEach(function (q) { x.fillStyle = q[0]; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + q[1] * s / 2, cy); x.lineTo(cx, cy + q[2] * s / 2); x.fill(); }); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - s / 2, cy); x.lineTo(cx, cy - s / 2); x.lineTo(cx + s / 2, cy); x.lineTo(cx, cy + s / 2); x.closePath(); x.stroke(); } }
+      else if (tipo === 'floral') { var s2 = N / 3; for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) { var px = i * s2 + s2 / 2, py = j * s2 + s2 / 2; for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4; x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(px + Math.cos(a) * s2 * 0.22, py + Math.sin(a) * s2 * 0.22, s2 * 0.16, s2 * 0.07, a, 0, 6.3); x.fill(); x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.ellipse(px + Math.cos(a) * s2 * 0.2, py + Math.sin(a) * s2 * 0.2, s2 * 0.1, s2 * 0.035, a, 0, 6.3); x.fill(); } x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(px, py, s2 * 0.07, 0, 6.3); x.fill(); } }
+      else if (tipo === 'rattan') { x.fillStyle = '#d9c39b'; x.fillRect(0, 0, N, N); x.strokeStyle = 'rgba(90,60,25,.55)'; x.lineWidth = 3; for (i = -N; i < 2 * N; i += 12) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + N, N); x.stroke(); x.beginPath(); x.moveTo(i, N); x.lineTo(i + N, 0); x.stroke(); } x.lineWidth = 2; for (i = 0; i < N; i += 12) { x.beginPath(); x.moveTo(0, i); x.lineTo(N, i); x.stroke(); } for (i = 0; i < 400; i++) { x.fillStyle = 'rgba(80,50,20,' + r() * 0.3 + ')'; x.fillRect(r() * N, r() * N, 2, 2); } }
+      base = TXR[tipo] = cv;
+    }
+    var tx = new T.CanvasTexture(base); tx.wrapS = tx.wrapT = T.RepeatWrapping;
+    var cel = { ripado: [0.2, 4], canelado: [0.3, 4], gravado: [0.32, 0.32], floral: [0.3, 0.3], rattan: [0.1, 0.1] }[tipo] || [0.2, 0.2];
+    tx.repeat.set(Math.max(1, w / cel[0]), tipo === 'ripado' || tipo === 'canelado' ? 1 : Math.max(1, h / cel[1])); if (T.sRGBEncoding) tx.encoding = T.sRGBEncoding; tx.anisotropy = 8;
+    return (TXR[key] = tx);
+  }
+  function matFrente(cor, rel, w, h) {
+    var key = 'F|' + (cor && cor.isColor ? cor.getHexString() : cor) + '|' + rel + '|' + w.toFixed(2) + '|' + h.toFixed(2) + '|' + CTX.mad;
+    if (cacheMat[key]) return cacheMat[key];
+    var m;
+    if (!rel || rel === 'liso') m = corpo(cor);
+    else {
+      var tx = texRelevo(rel, w, h);
+      m = new T.MeshStandardMaterial({ color: lin(rel === 'rattan' ? '#ffffff' : cor), roughness: 0.72, map: tx, bumpMap: tx, bumpScale: rel === 'rattan' ? 0.002 : 0.006 });
+      m.envMapIntensity = 0.45;
+    }
+    return (cacheMat[key] = m);
+  }
+  function corpoForma(g, W, h, D, mt, y, forma) {
+    if (forma === 'redonda') { var cy = elip(g, W, D, h, mt, 0, y, 0); return cy; }
+    if (forma !== 'oval' && forma !== 'cantos') return caixa(g, W, h, D, mt, 0, y, 0);
+    var r = forma === 'oval' ? D / 2 - 0.001 : Math.min(0.06, D / 4), s = new T.Shape(), a = -W / 2, b = -D / 2;
+    s.moveTo(a + r, b); s.lineTo(a + W - r, b); s.absarc(a + W - r, b + r, r, -Math.PI / 2, 0, false); s.lineTo(a + W, b + D - r); s.absarc(a + W - r, b + D - r, r, 0, Math.PI / 2, false);
+    s.lineTo(a + r, b + D); s.absarc(a + r, b + D - r, r, Math.PI / 2, Math.PI, false); s.lineTo(a, b + r); s.absarc(a + r, b + r, r, Math.PI, Math.PI * 1.5, false);
+    var geo = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 14 }); geo.rotateX(-Math.PI / 2);
+    var me = sombra(new T.Mesh(geo, mt)); me.position.y = y; me.scale.z = -1; g.add(me); return me;
+  }
+  function movel(g, W, D, H, m, def) {
+    var c = m.cor || '#b98a5e', p = m.pes || def.pes || 'madeira', susp = p === 'suspenso';
+    var leg = m.pesH != null ? m.pesH / 100 : (susp ? 0 : p === 'baixo' || p === 'base' ? 0.05 : def.leg || 0.14), y0 = susp ? (m.y0 != null ? m.y0 / 100 : def.y0 || 0.35) : leg;
+    var top = m.tampo ? 0.025 : 0, bh = Math.max(H - (susp ? 0 : leg) - top, 0.2), forma = m.forma, pc = corPes(m, /^#/.test(p) ? p : tom(c, 0.7));
+    var mo = (p === 'metal' || p === 'curvo' || m.metal) ? { r: 0.3, m: 0.75 } : { r: 0.6, tex: 'madeira' };
+    // pés
+    if (p === 'curvo') [-1, 1].forEach(function (s) { var x = s * (W / 2 - 0.08); caixa(g, 0.03, 0.012, D - 0.06, pc, x, 0, 0, mo); [-1, 1].forEach(function (t) { cil(g, 0.012, leg, pc, x, 0, t * (D / 2 - 0.06), mo, 10); }); });
+    else if (p === 'baixo' || p === 'base') { if (forma === 'redonda') elip(g, W - 0.04, D - 0.04, leg, tom(c, 0.55), 0, 0, 0); else caixa(g, W - 0.06, leg, D - 0.06, tom(c, 0.55), 0, 0, 0); }
+    else if (!susp) { var ins = forma === 'oval' ? D / 2 : 0.05, r = p === 'metal' ? 0.011 : 0.022; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cil(g, r, leg, pc, q[0] * (W / 2 - ins - 0.02), 0, q[1] * (D / 2 - 0.06), mo, 14, p === 'metal' ? r : r * 0.7); }); }
+    // corpo
+    var cb = corpo(c); corpoForma(g, W, bh, D, cb, y0, forma);
+    if (m.tampo) { var tm = mat(m.tampo, { r: 0.3, tex: m.tampoMat || 'marmore' }); corpoForma(g, W + 0.01, top, D + 0.01, tm, y0 + bh, forma); }
+    if (forma === 'redonda') { var ng = (m.frente || def.frente || 'G1').match(/G(\d)/), kq = ng ? +ng[1] : 1; for (var gq = 1; gq <= kq; gq++) { var ry = y0 + bh - gq * bh / (kq + (/A/.test(m.frente || '') ? 1 : 0)); var rg = sombra(new T.Mesh(new T.TorusGeometry(0.5, 0.004, 6, 48, Math.PI * 0.9), mat(tom(c, 0.4), { r: 0.8 }))); rg.rotation.x = Math.PI / 2; rg.rotation.z = Math.PI * 0.05; rg.scale.set(W * 1.002, D * 1.002, 1); rg.position.y = ry; g.add(rg); } return; }
+    // frente
+    var toks = (m.frente || def.frente || 'P P').split(/\s+/), wts = toks.map(function (t) { var k = t.match(/\*(\d+)/); return k ? +k[1] : 1; }), tot = wts.reduce(function (a, b) { return a + b; }, 0);
+    var fw = forma === 'oval' ? W - D + 0.02 : W - 0.03, x = -fw / 2, zf = D / 2, fh = bh - 0.03, fy = y0 + 0.015, esc = tom(c, 0.35), rel = m.relevo || 'liso', pux = m.puxador || def.puxador || 'nenhum';
+    var corF = m.corFrente || tom(c, 0.98), metH = m.corPux || '#b8b6b0';
+    toks.forEach(function (t, i) {
+      var cw = fw * wts[i] / tot, cx = x + cw / 2, partes = t.replace(/\*\d+/, '').split('/'), ph = fh / partes.length;
+      partes.forEach(function (pt, j) {
+        var py = fy + fh - (j + 1) * ph, tipo = pt[0], n = +(pt.slice(1)) || 1;
+        if (tipo === 'A') { caixa(g, cw - 0.03, ph - 0.03, 0.004, mat(tom(c, 0.3), { r: 0.9 }), cx, py + 0.015, zf + 0.001); var ns = pt.length > 1 ? n : 0; for (var q = 1; q <= ns; q++) caixa(g, cw - 0.03, 0.02, 0.006, cb, cx, py + 0.015 + q * (ph - 0.03) / (ns + 1) - 0.01, zf + 0.004); var sh = (ph - 0.03) / (ns + 1); if (sh > 0.16 && (i + j) % 2 === 0) { var bc = ['#8c5a3c', '#2f4f6f', '#c9b38a', '#6d7b5a']; for (var bb = 0; bb < 4; bb++) caixa(g, 0.028, sh * (0.62 + (bb % 2) * 0.12), 0.006, bc[bb], cx - cw / 2 + 0.06 + bb * 0.032, py + 0.016, zf + 0.004); } return; }
+        var k = tipo === 'G' ? n : 1, hh = ph / k;
+        for (var u = 0; u < k; u++) {
+          var yy = py + u * hh, pw = cw - 0.006, pH = hh - 0.006, dz = tipo === 'S' ? (i % 2 ? 0.006 : 0.022) : 0.006;
+          var pm = matFrente(corF, rel, pw - (rel === 'rattan' ? 0.05 : 0), pH - (rel === 'rattan' ? 0.05 : 0)), pn = caixa(g, pw, pH, 0.014, pm, cx, yy + 0.003, zf + dz);
+          if (rel === 'rattan') { [[pw, 0.03, 0, pH - 0.03], [pw, 0.03, 0, 0], [0.03, pH, -pw / 2 + 0.015, 0], [0.03, pH, pw / 2 - 0.015, 0]].forEach(function (f) { caixa(g, f[0], f[1], 0.018, corpo(c), cx + f[2], yy + 0.003 + f[3], zf + dz + 0.002); }); }
+          var hx = tipo === 'G' ? cx : cx + ((i < toks.length / 2 - 0.01) ? 1 : -1) * (pw / 2 - 0.04), hy = tipo === 'G' ? yy + pH / 2 : yy + pH * 0.55;
+          if (toks.length === 1 && tipo !== 'G') hx = cx + pw / 2 - 0.04;
+          if (pux === 'barra') { if (tipo === 'G') caixa(g, Math.min(0.18, pw * 0.4), 0.012, 0.02, metH, hx, hy - 0.006, zf + dz + 0.012, { r: 0.3, m: 0.8 }); else caixa(g, 0.012, Math.min(0.16, pH * 0.4), 0.02, metH, hx, hy - Math.min(0.08, pH * 0.2), zf + dz + 0.012, { r: 0.3, m: 0.8 }); }
+          else if (pux === 'botao' || pux === 'aro') { var b = cil(g, 0.016, 0.022, pux === 'aro' ? metH : tom(c, 0.8), hx, hy, zf + dz + 0.007, pux === 'aro' ? { r: 0.3, m: 0.8 } : null, 16); b.rotation.x = Math.PI / 2; b.position.set(hx, hy, zf + dz + 0.018); }
+          else if (pux === 'unha') caixa(g, Math.min(0.12, pw * 0.5), 0.012, 0.004, esc, tipo === 'G' ? cx : hx, yy + pH - 0.02, zf + dz + 0.006);
+          else if (pux === 'canto' || pux === 'alca') caixa(g, 0.04, 0.03, 0.004, esc, hx, yy + pH - 0.04, zf + dz + 0.006);
+        }
+      });
+      x += cw;
+    });
+  }
   MOV.movel_tv = function (g, W, D, H, m) {
-    var c = m.cor || '#d8b98f', p = m.pes || 'madeira', leg = p === 'suspenso' ? 0 : p === 'baixo' ? 0.04 : 0.13, y0 = p === 'suspenso' ? 0.3 : leg, bh = Math.max(H - leg, 0.3);
-    if (p !== 'suspenso') pernas(g, W, D, leg, p === 'metal' ? '#9a9c9e' : tom(c, 0.7), 0.018, 0.06, p === 'metal' ? { r: 0.3, m: 0.8 } : null);
-    caixa(g, W, bh, D, corpo(c), 0, y0);
-    var n = Math.max(2, Math.round(W / 0.6));
-    for (var i = 1; i < n; i++) caixa(g, 0.006, bh * 0.9, 0.006, tom(c, 0.62), -W / 2 + i * W / n, y0 + bh * 0.05, D / 2 + 0.002);
-    var tw = Math.min(1.45, W * 0.78), tvY = y0 + bh;
+    var n = Math.max(2, Math.round(W / 0.6)), fr = []; for (var i = 0; i < n; i++) fr.push('P');
+    movel(g, W, D, H, m, { frente: fr.join(' '), leg: 0.12, y0: 0.3 });
+    var tw = Math.min(1.45, W * 0.78), tvY = H + (m.pes === 'suspenso' ? (m.y0 != null ? m.y0 / 100 : 0.3) : 0);
     caixa(g, tw, tw * 0.57, 0.035, '#121212', 0, tvY + 0.08, -D / 2 + 0.12, { r: 0.25 });
     caixa(g, 0.28, 0.08, 0.16, '#121212', 0, tvY, -D / 2 + 0.12);
   };
@@ -158,14 +328,15 @@
     var c = m.cor || '#d8b98f', red = (it && it.redonda) || /Ø|redond/i.test(m.nome || ''), oval = m.oval || /oval/i.test(m.nome || ''), pe = m.base === 'pe' || red, bc = m.basecor || tom(c, 0.78), top = 0.04;
     var tp = corpo(c); if (red || oval) elip(g, W, D, top, tp, 0, H - top, 0); else caixa(g, W, top, D, tp, 0, H - top, 0);
     if (pe) { cil(g, 0.08, H - top, bc, 0, 0, 0, null, 24, 0.12); elip(g, Math.min(W, D) * 0.55, Math.min(W, D) * 0.55, 0.03, bc, 0, 0, 0); if (oval && W > 1.5) { cil(g, 0.07, H - top, bc, -W * 0.25, 0, 0, null, 24, 0.1); cil(g, 0.07, H - top, bc, W * 0.25, 0, 0, null, 24, 0.1); } }
-    else pernas(g, W, D, H - top, bc, 0.03, 0.09);
+    else if (red || oval) pernas(g, W * 0.72, D * 0.72, H - top, bc, 0.03, 0.04, m.metal ? { r: 0.3, m: 0.7 } : { r: 0.6, tex: 'madeira' });
+    else pernas(g, W, D, H - top, bc, m.perna === 'quadrada' ? 0.035 : 0.03, 0.09, m.metal ? { r: 0.3, m: 0.7 } : { r: 0.6, tex: 'madeira' });
   };
   MOV.cadeira = function (g, W, D, H, m) {
     var c = m.cor || '#e3aaa6', pc = corPes(m, '#6b4a32'), sy = 0.45, nm = m.nome || '';
     if (/jolie|nairea|zantria/i.test(nm)) {
       pernas(g, W * 0.85, D * 0.85, sy - 0.05, /nairea/i.test(nm) ? '#3b2a20' : '#2b2b2b', 0.013, 0.05, { r: 0.4, m: 0.4 });
       elip(g, W * 0.95, D * 0.9, 0.08, c, 0, sy - 0.06, 0.02, { r: 0.95, tex: CTX.tec });
-      var R = Math.min(W, D) / 2, cc = concha(g, R, Math.max(H - sy, 0.25), sy, c, /zantria/i.test(nm) ? 1.25 : 1.05); cc.scale.set(W / (2 * R), 1, D / (2 * R)); return;
+      var R = W / 2, bz = new T.Group(); g.add(bz); bz.scale.z = D / W; concha(bz, R, Math.max(H - sy + 0.06, 0.25), sy - 0.06, c, /zantria/i.test(nm) ? 1.25 : 1.05, 0, /zantria/i.test(nm) ? 0.6 : 0.75, 0.04); return;
     }
     if (/olea|keluna|carbalis|uish|visby/i.test(nm)) {
       var wc = /escur/i.test(nm) ? '#4a3426' : '#b48a5a', bracos = /olea|carbalis|visby/i.test(nm) || m.bracos;
@@ -192,32 +363,53 @@
     almofada(g, W, 0.07, D * 0.85, c, 0, sy, 0.03, 0.03);
     if (m.encosto) almofada(g, W * 0.95, Math.max(H - sy, 0.15), 0.06, c, 0, sy + 0.04, -D / 2 + 0.05, 0.03);
   };
+  // camas: m.cabTipo canais|liso|curva|capitone|madeira|ripado|ferro|rattan ; m.cab (altura da cabeceira cm) ; m.pes ; m.base estofada|madeira|metal|gavetas
   MOV.cama = function (g, W, D, H, m) {
-    var c = m.cor || '#dcdad6', cab = (m.cab || (H * 100)) / 100, madeira = m.madeira || cab < 0.4;
-    var fh = madeira ? 0.25 : 0.32, leg = madeira ? 0.06 : 0.04;
-    pernas(g, W, D, leg, '#4a3426', 0.02, 0.1);
-    if (madeira) caixa(g, W, fh - leg, D, c, 0, leg); else almofada(g, W, fh - leg, D, c, 0, leg, 0, 0.03);
-    caixa(g, W - 0.1, 0.22, D - 0.16, '#fbfaf7', 0, fh, 0.04, { r: 0.95 });
-    var ch = Math.max(cab, fh + 0.3);
-    if (madeira) caixa(g, W, ch, 0.06, corpo(c), 0, leg, -D / 2 + 0.03); else { almofada(g, W, ch - leg, 0.1, c, 0, leg, -D / 2 + 0.05, 0.04); var nc = Math.max(3, Math.round(W / 0.22)); for (var q = 1; q < nc; q++) caixa(g, 0.008, ch - leg - 0.12, 0.012, tom(c, 0.82), -W / 2 + q * W / nc, leg + 0.06, -D / 2 + 0.105); }
+    var c = m.cor || '#dcdad6', cab = (m.cab || (H * 100)) / 100, nm = (m.nome || '').toLowerCase();
+    var tipo = m.cabTipo || (/ferro|metal/.test(nm) && !/inox/.test(nm) ? 'ferro' : (m.madeira || /madeira|manga|carvalho|mdf|pinho/.test(nm)) && !/estofad|tecido|bouclé|chenille/.test(nm) ? 'madeira' : 'canais');
+    var madeira = tipo === 'madeira' || tipo === 'ripado' || tipo === 'rattan', base = m.base || (tipo === 'ferro' ? 'metal' : madeira ? 'madeira' : 'estofada');
+    var leg = m.pesH != null ? m.pesH / 100 : base === 'metal' ? 0.18 : madeira ? 0.08 : 0.04, fh = base === 'metal' ? 0.3 : madeira ? 0.28 : 0.34, wc = corpo(c), mm = { r: 0.3, m: 0.75 };
+    var pc = corPes(m, base === 'metal' ? c : '#4a3426');
+    if (base === 'metal') { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cil(g, 0.015, fh, c, q[0] * (W / 2 - 0.03), 0, q[1] * (D / 2 - 0.03), mm, 10); }); [-1, 1].forEach(function (s2) { var rl = caixa(g, 0.03, 0.03, D, c, s2 * (W / 2 - 0.03), fh - 0.08, 0, mm); }); caixa(g, W, 0.03, 0.03, c, 0, fh - 0.08, D / 2 - 0.03, mm); }
+    else {
+      pernas(g, W, D, leg, pc, 0.02, 0.1, /metal|inox/.test(m.pes || '') || /inox/.test(nm) ? mm : { r: 0.6, tex: 'madeira' });
+      if (madeira) caixa(g, W, fh - leg, D, wc, 0, leg); else almofada(g, W, fh - leg, D, c, 0, leg, 0, 0.03);
+      if (base === 'gavetas') [-0.22, 0.2].forEach(function (zf) { caixa(g, 0.012, (fh - leg) * 0.7, D * 0.38, tom(c, 0.94), W / 2 + 0.004, leg + (fh - leg) * 0.15, zf * D); caixa(g, 0.012, 0.015, 0.12, tom(c, 0.5), W / 2 + 0.012, leg + (fh - leg) * 0.6, zf * D); });
+    }
+    caixa(g, W - 0.08, 0.22, D - 0.14, '#fbfaf7', 0, fh - (base === 'metal' ? 0.08 : 0), 0.04, { r: 0.95 });
+    var ty = fh - (base === 'metal' ? 0.08 : 0), ch = Math.max(cab, ty + 0.3), z0 = -D / 2;
+    if (tipo === 'ferro') {
+      [-1, 1].forEach(function (s4) { cil(g, 0.018, ch, c, s4 * (W / 2 - 0.02), 0, z0 + 0.03, mm, 12); cil(g, 0.018, ty + 0.25, c, s4 * (W / 2 - 0.02), 0, D / 2 - 0.03, mm, 12); });
+      [ch - 0.04, ty + 0.12].forEach(function (y) { var t = cil(g, 0.014, W - 0.04, c, 0, 0, 0, mm, 10); t.rotation.z = Math.PI / 2; t.position.set(0, y, z0 + 0.03); });
+      var tf = cil(g, 0.014, W - 0.04, c, 0, 0, 0, mm, 10); tf.rotation.z = Math.PI / 2; tf.position.set(0, ty + 0.22, D / 2 - 0.03);
+      var nv = Math.round(W / 0.14); for (var v = 1; v < nv; v++) cil(g, 0.007, ch - ty - 0.16, c, -W / 2 + v * W / nv, ty + 0.12, z0 + 0.03, mm, 8);
+    } else if (madeira) {
+      var hp = ch - leg, hz = z0 + 0.03;
+      if (tipo === 'ripado') { var ns = Math.round(W / 0.07); for (var k = 0; k < ns; k++) caixa(g, W / ns - 0.012, hp, 0.04, wc, -W / 2 + (k + 0.5) * W / ns, leg, hz); caixa(g, W, 0.04, 0.05, wc, 0, ch - 0.04, hz); }
+      else if (tipo === 'rattan') { caixa(g, W, hp, 0.05, wc, 0, leg, hz); caixa(g, W - 0.14, hp - 0.2 - (ty - leg), 0.012, matFrente('#ffffff', 'rattan', W - 0.14, hp - 0.2), 0, ty + 0.06, hz + 0.026); }
+      else { caixa(g, W, hp, 0.05, wc, 0, leg, hz); if (m.cabRelevo) caixa(g, W - 0.1, hp - (ty - leg) - 0.1, 0.012, matFrente(c, m.cabRelevo, W - 0.1, hp - 0.2), 0, ty + 0.04, hz + 0.026); }
+    } else {
+      var hh = ch - leg, hzz = z0 + 0.05;
+      if (tipo === 'curva') { var cb = almofada(g, W + 0.04, hh, 0.12, c, 0, leg, hzz, 0.06); var tp2 = cil(g, 0.08, W + 0.04, c, 0, 0, 0, { r: 0.95, tex: CTX.tec }, 24); tp2.rotation.z = Math.PI / 2; tp2.position.set(0, leg + hh - 0.02, hzz); }
+      else {
+        almofada(g, W, hh, 0.1, c, 0, leg, hzz, 0.04);
+        if (tipo === 'canais') { var nc = Math.max(3, Math.round(W / 0.22)); for (var q2 = 1; q2 < nc; q2++) caixa(g, 0.008, hh - 0.12, 0.012, tom(c, 0.82), -W / 2 + q2 * W / nc, leg + 0.06, hzz + 0.055); }
+        if (tipo === 'capitone') { var nx = Math.round(W / 0.2), ny = Math.max(2, Math.round((ch - ty - 0.1) / 0.18)); for (var ix = 1; ix < nx; ix++) for (var iy = 0; iy < ny; iy++) { var bt = cil(g, 0.012, 0.01, tom(c, 0.7), 0, 0, 0, null, 10); bt.rotation.x = Math.PI / 2; bt.position.set(-W / 2 + ix * W / nx + (iy % 2 ? W / nx / 2 : 0), ty + 0.12 + iy * 0.18, hzz + 0.052); } }
+      }
+    }
     var n = W > 1.3 ? 2 : 1, pw = (W - 0.24) / n;
-    for (var i = 0; i < n; i++) almofada(g, pw - 0.06, 0.13, 0.4, '#f4f1ea', -W / 2 + 0.12 + pw * (i + 0.5), fh + 0.2, -D / 2 + 0.4, 0.06);
-    almofada(g, W - 0.06, 0.07, D * 0.62, m.manta || '#e4ddd1', 0, fh + 0.19, D * 0.17, 0.03);
+    for (var i = 0; i < n; i++) almofada(g, pw - 0.06, 0.13, 0.4, '#f4f1ea', -W / 2 + 0.12 + pw * (i + 0.5), ty + 0.2, -D / 2 + 0.4, 0.06);
+    almofada(g, W - 0.06, 0.07, D * 0.62, m.manta || '#e4ddd1', 0, ty + 0.19, D * 0.17, 0.03);
   };
   MOV.cama_solteiro = MOV.cama;
   MOV.cabeceira = function (g, W, D, H, m) {
-    var c = m.cor || '#d8b98f', y0 = m.suspensa ? 0.42 : 0.12, bh = m.suspensa ? Math.max(H, 0.15) : Math.max(H - 0.12, 0.3);
-    if (!m.suspensa) pernas(g, W, D, 0.12, tom(c, 0.6), 0.012, 0.04);
-    caixa(g, W, bh, D, corpo(c), 0, y0); caixa(g, W * 0.94, 0.005, 0.005, tom(c, 0.6), 0, y0 + bh * 0.62, D / 2 + 0.002);
-    var top = y0 + bh; cil(g, 0.06, 0.03, '#d9d2c5', -W * 0.15, top, -0.02, null, 20); cil(g, 0.01, 0.2, '#b49a72', -W * 0.15, top + 0.03, -0.02, null, 8);
-    cil(g, 0.11, 0.15, '#fff7e6', -W * 0.15, top + 0.2, -0.02, { em: '#ffe6b8', r: 1 }, 28, 0.08);
+    var susp = m.suspensa || m.pes === 'suspenso';
+    movel(g, W, D, H, Object.assign({}, m, susp ? { pes: 'suspenso' } : {}), { frente: susp ? 'G1' : (H > 0.5 ? 'G1/A' : 'G1'), leg: H > 0.45 ? 0.14 : 0.1, y0: 0.42, puxador: 'unha' });
   };
   MOV.comoda = function (g, W, D, H, m) {
-    var c = m.cor || '#f2f0ec', leg = 0.12, bh = Math.max(H - leg, 0.4), gav = +m.gav || 3, cols = gav >= 6 ? 2 : 1, rows = gav / cols;
-    pernas(g, W, D, leg, tom(c, 0.6), 0.015, 0.05, metalO(m)); caixa(g, W, bh, D, corpo(c), 0, leg);
-    for (var r = 1; r < rows; r++) caixa(g, W * 0.98, 0.006, 0.006, tom(c, 0.6), 0, leg + r * bh / rows, D / 2 + 0.002);
-    if (cols === 2) caixa(g, 0.006, bh * 0.98, 0.006, tom(c, 0.6), 0, leg, D / 2 + 0.002);
-    for (var k = 0; k < rows; k++) for (var q = 0; q < cols; q++) caixa(g, 0.12, 0.015, 0.02, tom(c, 0.5), (cols === 2 ? (q ? 1 : -1) * W / 4 : 0), leg + (k + 0.5) * bh / rows, D / 2 + 0.01);
+    var gav = +m.gav || 3, fr = gav >= 6 ? (W > 1.3 ? 'G3 G3' : 'G3 G3') : gav === 4 ? 'G4' : 'G' + gav;
+    if (gav >= 6 && W > 1.6) fr = 'G2 G2 G2';
+    movel(g, W, D, H, m, { frente: fr, leg: 0.12, puxador: 'barra' });
   };
   MOV.roupeiro = function (g, W, D, H, m) {
     var c = m.cor || '#e9dcc6', aberto = /aberto|modular/i.test(m.nome || '');
@@ -246,10 +438,10 @@
     for (var k = 0; k < n; k++) { var y = k * (H - 0.025) / n + 0.025, x = -W / 2 + 0.08; for (var j = 0; j < Math.floor(W / 0.2); j++) { if ((k + j) % 3 === 2) { cil(g, 0.05, 0.16, '#e8e0d2', x + 0.05, y, 0, null, 18, 0.04); x += 0.18; continue; } caixa(g, 0.035, 0.2 + (j % 3) * 0.03, D * 0.7, cores[(k * 3 + j) % 6], x, y); x += 0.045; if (j % 4 === 3) x += 0.1; } }
   };
   MOV.aparador = function (g, W, D, H, m) {
-    var c = m.cor || '#b98a5e', leg = 0.16, bh = Math.max(H - leg, 0.4), n = W > 1.2 ? 3 : 2;
-    pernas(g, W, D, leg, tom(c, 0.55), 0.016, 0.05); caixa(g, W, bh, D, corpo(c), 0, leg);
-    for (var i = 1; i < n; i++) caixa(g, 0.006, bh * 0.94, 0.006, tom(c, 0.6), -W / 2 + i * W / n, leg + bh * 0.03, D / 2 + 0.002);
-    cil(g, 0.07, 0.26, '#e8e0d2', W * 0.3, H, 0, null, 24, 0.05); cil(g, 0.1, 0.03, '#c9b38a', -W * 0.25, H, 0, null, 24);
+    var n = W > 1.3 ? 3 : 2, fr = []; for (var i = 0; i < n; i++) fr.push('P');
+    movel(g, W, D, H, m, { frente: fr.join(' '), leg: 0.16, y0: 0.8 });
+    var y = H + (m.pes === 'suspenso' ? (m.y0 != null ? m.y0 / 100 : 0.8) - (m.pesH || 0) / 100 : 0);
+    cil(g, 0.07, 0.26, '#e8e0d2', W * 0.3, y, 0, null, 24, 0.05); cil(g, 0.1, 0.03, '#c9b38a', -W * 0.25, y, 0, null, 24);
   };
   MOV.varanda = function (g, W, D, H, m, it) {
     var c = m.cor || '#a87a4f', red = (it && it.redonda) || /Ø|redond/i.test(m.nome || ''), top = 0.03;
@@ -282,7 +474,7 @@
   }
   function construir(id, m, W, D, H, it) {
     var g = new T.Group(), cat = (m && m.cat) || id, f = MOV[cat] || MOV[id];
-    CTX = { tec: tecidoDe(m), mad: madeiraDe(m) };
+    CTX = { tec: (m && m.tec) || tecidoDe(m), mad: (m && m.mat) || madeiraDe(m) };
     if (!f) caixa(g, W, H, D, '#cccccc'); else f(g, W, D, H, m || {}, it);
     return g;
   }
@@ -407,13 +599,15 @@
     var l = new T.DirectionalLight(0xffffff, 0.65); l.position.set(-2, 4, 3); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); var R = Math.max(s.w, s.d, s.h) + 1, c = l.shadow.camera; c.left = -R; c.right = R; c.top = R; c.bottom = -R; l.shadow.radius = 6; l.shadow.bias = -0.0005; cena.add(l);
     var f = new T.DirectionalLight(0xffffff, 0.25); f.position.set(3, 2, 4); cena.add(f);
     var chao = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: forte ? 0.18 : 0.14 })); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
-    cena.add(construir(m.cat, m, s.w, s.d, s.h, it));
+    var obj = construir(m.cat, m, s.w, s.d, s.h, it); cena.add(obj);
+    var bb = new T.Box3().setFromObject(obj), bs = new T.Vector3(), bc = new T.Vector3(); bb.getSize(bs); bb.getCenter(bc); s.bb = { w: bs.x, h: bs.y, d: bs.z, x: bc.x, y: bc.y, z: bc.z };
     if (m.cat === 'varanda') { s.cad = 1; [-1, 1].forEach(function (k) { var ch = construir('cadeira_ext', { cor: m.cor }, 0.45, 0.5, 0.8); ch.position.set(k * (s.w / 2 + 0.3), 0, 0); ch.rotation.y = k > 0 ? -Math.PI / 2 : Math.PI / 2; cena.add(ch); }); }
     return { cena: cena, s: s };
   }
   function enquadra(cam, s, asp, k) {
-    var r = Math.sqrt(s.w * s.w + s.d * s.d + s.h * s.h) / 2 + (s.cad ? 0.45 : 0), fov = 30 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(fov / 2) * asp), dist = r / Math.sin(Math.min(fov, hf) / 2) * (k || 1.12), ang = 0.6;
-    cam.position.set(Math.sin(ang) * dist * 0.86, s.h * 0.5 + dist * 0.42, Math.cos(ang) * dist * 0.86); cam.lookAt(0, s.h * 0.42, 0);
+    var b = s.bb || { w: s.w, h: s.h, d: s.d, x: 0, y: s.h / 2, z: 0 };
+    var r = Math.sqrt(b.w * b.w + b.d * b.d + b.h * b.h) / 2 + (s.cad ? 0.45 : 0), fov = 30 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(fov / 2) * asp), dist = r / Math.sin(Math.min(fov, hf) / 2) * (k || 1.12), ang = 0.6;
+    var ty = b.y - b.h * 0.05; cam.position.set(b.x + Math.sin(ang) * dist * 0.86, ty + dist * 0.46, b.z + Math.cos(ang) * dist * 0.86); cam.lookAt(b.x, ty, b.z); s.alvo = [b.x, ty, b.z];
   }
   var mini = null, fila = Promise.resolve(), cacheMini = {};
   function miniatura(m, px) {
@@ -440,7 +634,7 @@
       r2 = new T.WebGLRenderer({ antialias: true, alpha: true }); r2.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r2.shadowMap.enabled = true; r2.shadowMap.type = T.PCFSoftShadowMap; if (T.sRGBEncoding) r2.outputEncoding = T.sRGBEncoding; r2.toneMapping = T.ACESFilmicToneMapping; r2.toneMappingExposure = 0.9;
       el.innerHTML = ''; el.appendChild(r2.domElement); var w = el.clientWidth, h = el.clientHeight; r2.setSize(w, h);
       var sc = cenaModelo(m, true, r2), cm = new T.PerspectiveCamera(30, w / h, 0.05, 100); enquadra(cm, sc.s, w / h, 1.22);
-      c2 = new T.OrbitControls(cm, r2.domElement); c2.target.set(0, sc.s.h * 0.42, 0); c2.enableDamping = true; c2.autoRotate = true; c2.autoRotateSpeed = 1.6; c2.enablePan = false; c2.maxPolarAngle = 1.45; c2.update();
+      c2 = new T.OrbitControls(cm, r2.domElement); c2.target.set(sc.s.alvo[0], sc.s.alvo[1], sc.s.alvo[2]); c2.enableDamping = true; c2.autoRotate = true; c2.autoRotateSpeed = 1.6; c2.enablePan = false; c2.maxPolarAngle = 1.45; c2.update();
       r2.domElement.addEventListener('pointerdown', function () { c2.autoRotate = false; });
       (function loop() { if (!vivo) return; k = requestAnimationFrame(loop); c2.update(); r2.render(sc.cena, cm); })();
     }).catch(function () { el.innerHTML = '<div class="v3l">Sem ligação para o 3D.</div>'; });
