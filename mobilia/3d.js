@@ -12,7 +12,7 @@
     return pr;
   }
   var T;
-  var ALT = { sofa: 82, sofa_canto: 80, cadeirao: 75, mesa: 38, mesa_apoio: 50, movel_tv: 50, tapete: 1, mesa_jantar: 76, cadeira: 80, banco_bar: 90, cama: 100, cama_solteiro: 95, cabeceira: 55, comoda: 85, roupeiro: 190, secretaria: 75, estante: 180, aparador: 80, varanda: 72, cadeira_ext: 80, puff: 42, candeeiro: 150 };
+  var ALT = { sofa: 82, sofa_canto: 80, cadeirao: 75, mesa: 38, mesa_apoio: 50, movel_tv: 50, tapete: 1, mesa_jantar: 76, cadeira: 80, banco_bar: 90, cama: 100, cama_solteiro: 95, cabeceira: 55, comoda: 85, roupeiro: 190, secretaria: 75, estante: 180, aparador: 80, varanda: 72, cadeira_ext: 80, puff: 42, candeeiro: 150, consola: 78, sapateira: 85, espelho: 180, banco: 45, cadeira_escritorio: 95 };
 
   // ---------- materiais ----------
   // ---------- texturas procedimentais (tecido, madeira, pedra, metal) ----------
@@ -364,6 +364,13 @@
       if (bracos) [-1, 1].forEach(function (q) { caixa(g, 0.045, 0.03, D - 0.02, wc, q * (W / 2 - 0.03), 0.66, 0, { r: 0.6, tex: 'madeira' }); });
       caixa(g, W - 0.06, 0.03, 0.03, wc, 0, 0.15, -D / 2 + 0.03, { r: 0.6, tex: 'madeira' }); return;
     }
+    if (m.estilo === 'rattan' || /rattan|vime|ratã/i.test(nm)) {
+      var fc = m.madeira && /^#/.test(m.madeira) ? m.madeira : '#8a6240', rm = matFrente('#ffffff', 'rattan', W, 0.4), wo = { r: 0.6, tex: 'madeira' };
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cil(g, 0.016, q[1] < 0 ? H - 0.02 : sy, fc, q[0] * (W / 2 - 0.03), 0, q[1] * (D / 2 - 0.03), wo, 10); });
+      caixa(g, W - 0.04, 0.03, D - 0.04, fc, 0, sy - 0.03, 0, wo); caixa(g, W - 0.08, 0.008, D - 0.08, rm, 0, sy, 0);
+      caixa(g, W - 0.06, Math.max(H - sy - 0.12, 0.2), 0.015, rm, 0, sy + 0.12, -D / 2 + 0.03); caixa(g, W - 0.04, 0.03, 0.03, fc, 0, H - 0.05, -D / 2 + 0.03, wo);
+      return;
+    }
     pernas(g, W, D, sy - 0.05, pc, 0.014, 0.05, metalO(m));
     almofada(g, W, 0.08, D * 0.88, c, 0, sy - 0.06, 0.03, 0.03);
     almofada(g, W * 0.96, Math.max(H - sy, 0.25), 0.07, c, 0, sy, -D / 2 + 0.05, 0.03);
@@ -379,7 +386,8 @@
     pernas(g, W * 0.9, D * 0.9, sy, pc, 0.014, 0.05, metalO(m));
     [-1, 1].forEach(function (s) { caixa(g, W * 0.8, 0.015, 0.015, pc, 0, 0.25, s * (D * 0.45 - 0.05)); });
     almofada(g, W, 0.07, D * 0.85, c, 0, sy, 0.03, 0.03);
-    if (m.encosto) almofada(g, W * 0.95, Math.max(H - sy, 0.15), 0.06, c, 0, sy + 0.04, -D / 2 + 0.05, 0.03);
+    if (m.encosto && /rattan|vime/i.test(m.nome || '')) { var rb = caixa(g, W * 0.92, Math.max(H - sy - 0.06, 0.15), 0.015, matFrente('#ffffff', 'rattan', W, 0.3), 0, sy + 0.06, -D / 2 + 0.05); [-1, 1].forEach(function (q) { caixa(g, 0.025, H - sy, 0.025, pc, q * (W * 0.46), sy, -D / 2 + 0.05, metalO(m) || { r: 0.6, tex: 'madeira' }); }); caixa(g, W * 0.95, 0.025, 0.025, pc, 0, H - 0.03, -D / 2 + 0.05, { r: 0.6, tex: 'madeira' }); }
+    else if (m.encosto) almofada(g, W * 0.95, Math.max(H - sy, 0.15), 0.06, c, 0, sy + 0.04, -D / 2 + 0.05, 0.03);
   };
   // camas: m.cabTipo canais|liso|curva|capitone|madeira|ripado|ferro|rattan ; m.cab (altura da cabeceira cm) ; m.pes ; m.base estofada|madeira|metal|gavetas
   MOV.cama = function (g, W, D, H, m) {
@@ -493,6 +501,60 @@
     if (f === 'led') { cil(g, 0.012, H - 0.06, c, 0, 0.02, 0, mo, 10); cil(g, 0.1, 0.05, c, 0, H - 0.06, 0, mo, 24, 0.12); cil(g, 0.095, 0.004, '#fff8e8', 0, H - 0.064, 0, { em: '#ffefc8', r: 1 }, 24); return; }
     cil(g, 0.012, H - 0.25, c, 0, 0.02, 0, mo, 10);
     cil(g, sr, 0.3, ab, 0, H - 0.3, 0, { em: '#ffe9c0', r: 1 }, 36, sr * 1.16);
+  };
+  // consolas: mesa estreita (tampo + pernas, prateleira, gavetas) ou, com m.frente, um móvel de caixa
+  MOV.consola = function (g, W, D, H, m) {
+    if (m.frente) { movel(g, W, D, H, m, { frente: m.frente, leg: 0.06, puxador: 'canto' }); return; }
+    var c = m.cor || '#b98a5e', b = m.base && /^#/.test(m.base) ? m.base : c, top = m.tampoH ? m.tampoH / 100 : 0.035, met = m.metal || /ferro|aço|metal/.test(m.pes || '');
+    var mo = met ? { r: 0.35, m: 0.6 } : { r: 0.6, tex: 'madeira' }, tp = corpo(c);
+    caixa(g, W, top, D, tp, 0, H - top, 0);
+    if (m.perna === 'painel') [-1, 1].forEach(function (s2) { caixa(g, 0.04, H - top, D, tp, s2 * (W / 2 - 0.02), 0, 0); });
+    else if (m.perna === 'aro') [-1, 1].forEach(function (s2) { var x = s2 * (W / 2 - 0.03); caixa(g, 0.025, H - top, 0.025, b, x, 0, D / 2 - 0.03, mo); caixa(g, 0.025, H - top, 0.025, b, x, 0, -D / 2 + 0.03, mo); caixa(g, 0.025, 0.025, D - 0.06, b, x, 0, 0, mo); });
+    else pernas(g, W, D, H - top, b, met ? 0.012 : 0.022, 0.05, mo);
+    if (m.prateleira) caixa(g, W - (m.perna === 'painel' ? 0.08 : 0.06), 0.025, D - 0.06, m.prateleira === 'juta' ? mat('#c8ad82', { r: 1, tex: 'juta' }) : tp, 0, 0.14, 0);
+    var ng = +m.gavetas || 0; for (var k = 0; k < ng; k++) { var gw = (W - 0.1) / ng, xx = -W / 2 + 0.05 + gw * (k + 0.5); caixa(g, gw - 0.01, 0.12, D - 0.04, c, xx, H - top - 0.12, 0); caixa(g, gw - 0.02, 0.1, 0.01, matFrente(tom(c, 0.97), m.relevo || 'liso', gw, 0.1), xx, H - top - 0.11, D / 2 - 0.015); cil(g, 0.012, 0.015, tom(c, 0.5), xx, H - top - 0.06, D / 2, null, 12).rotation.x = Math.PI / 2; }
+    cil(g, 0.06, 0.2, '#e8e0d2', W * 0.3, H, 0, null, 24, 0.045); cil(g, 0.09, 0.025, '#c9b38a', -W * 0.28, H, 0, null, 24);
+  };
+  MOV.sapateira = function (g, W, D, H, m) { movel(g, W, D, H, m, { frente: W > 0.75 ? 'P P' : 'P', leg: 0.06, puxador: 'unha' }); };
+  // espelhos: m.forma retangular|oval|arco|redondo ; m.grelha (janela) ; de pé (encostado) quando D > 0.15
+  MOV.espelho = function (g, W, D, H, m) {
+    var c = m.cor || '#2b2b2b', fr = m.moldura ? m.moldura / 100 : 0.025, f = m.forma || 'retangular', pe = D > 0.15, gg = new T.Group(); g.add(gg);
+    var vid = new T.MeshStandardMaterial({ color: lin('#e9eef0'), metalness: 1, roughness: 0.04 }); vid.envMapIntensity = 1.2;
+    var mf = /madeira|bambu/.test((m.nome || '').toLowerCase()) ? mat(c, { r: 0.6, tex: 'madeira' }) : mat(c, { r: 0.35, m: 0.6 });
+    var th = 0.03, yb = pe ? 0 : Math.max(0, (m.y0 != null ? m.y0 / 100 : 0));
+    if (f === 'retangular') { caixa(gg, W, H, th, mf, 0, yb, 0); caixa(gg, W - 2 * fr, H - 2 * fr, 0.004, vid, 0, yb + fr, th / 2 + 0.002); }
+    else {
+      var sh = new T.Shape(), r = W / 2; if (f === 'arco') { sh.moveTo(-r, 0); sh.lineTo(r, 0); sh.lineTo(r, H - r); sh.absarc(0, H - r, r, 0, Math.PI, false); sh.lineTo(-r, 0); } else { sh.absellipse(0, H / 2, r, H / 2, 0, Math.PI * 2, false); }
+      var g1 = new T.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 40 }); var mm = sombra(new T.Mesh(g1, mf)); mm.position.set(0, yb, -th / 2); gg.add(mm);
+      var g2 = new T.ShapeGeometry(sh, 40); var mv = new T.Mesh(g2, vid); mv.scale.set((W - 2 * fr) / W, (H - 2 * fr) / H, 1); mv.position.set(0, yb + fr, th / 2 + 0.003); gg.add(mv);
+    }
+    if (m.grelha) { var nx = 2, ny = 3; for (var i = 1; i < nx; i++) caixa(gg, 0.015, H - 2 * fr, 0.01, mf, -W / 2 + i * W / nx, yb + fr, th / 2 + 0.006); for (var j = 1; j < ny; j++) caixa(gg, W - 2 * fr, 0.015, 0.01, mf, 0, yb + j * H / ny, th / 2 + 0.006); }
+    if (pe) { gg.rotation.x = -0.12; gg.position.z = D / 2 - 0.05 - H * 0.06; }
+    else gg.position.z = -D / 2 + th / 2;
+  };
+  // bancos: m.tipo estofado|madeira|corda|ripas ; m.prateleira ; m.pes
+  MOV.banco = function (g, W, D, H, m) {
+    var c = m.cor || '#e3d9c5', t = m.tipo || 'estofado', wc = m.madeira && /^#/.test(m.madeira) ? m.madeira : '#5a3d2b', met = /ferro|aço|metal/.test(m.pes || '') || m.metal;
+    var mo = met ? { r: 0.35, m: 0.6 } : { r: 0.6, tex: 'madeira' }, pc = m.pes && /^#/.test(m.pes) ? m.pes : met ? (m.corPes || '#d9cdb6') : wc;
+    if (t === 'estofado') { pernas(g, W, D, 0.14, pc, met ? 0.012 : 0.02, 0.05, mo); caixa(g, W, 0.04, D, mat(wc, mo), 0, 0.14, 0); almofada(g, W - 0.02, H - 0.18, D - 0.02, c, 0, 0.18, 0, 0.05); }
+    else if (t === 'corda') { pernas(g, W, D, H - 0.04, wc, 0.022, 0.04, mo); [-1, 1].forEach(function (s2) { caixa(g, W, 0.04, 0.04, wc, 0, H - 0.04, s2 * (D / 2 - 0.02), mo); }); var nr = Math.round(W / 0.03); for (var i = 0; i < nr; i++) caixa(g, 0.022, 0.015, D - 0.06, mat('#d8c7a4', { r: 1, tex: 'juta' }), -W / 2 + 0.03 + i * (W - 0.06) / nr, H - 0.035, 0); }
+    else if (t === 'ripas') { pernas(g, W, D, H - 0.03, wc, 0.022, 0.05, mo); var ns = Math.round(D / 0.06); for (var k = 0; k < ns; k++) caixa(g, W, 0.025, D / ns - 0.012, mat(c, { r: 0.6, tex: 'madeira' }), 0, H - 0.025, -D / 2 + (k + 0.5) * D / ns); }
+    else { pernas(g, W, D, H - 0.04, wc, 0.022, 0.05, mo); caixa(g, W, 0.04, D, corpo(c), 0, H - 0.04, 0); if (m.almofada) almofada(g, W - 0.04, 0.06, D - 0.04, m.almofada, 0, H, 0, 0.03); }
+    if (m.prateleira) caixa(g, W - 0.04, 0.02, D - 0.04, met ? mat(pc, mo) : mat(wc, mo), 0, 0.1, 0);
+  };
+  // cadeiras de escritório: m.base estrela|quatro|disco ; m.bracos ; m.cabeca ; m.rede (costas em malha)
+  MOV.cadeira_escritorio = function (g, W, D, H, m) {
+    var c = m.cor || '#3a3a3a', bc = m.corBase || '#2b2b2b', mo = { r: 0.35, m: 0.6 }, b = m.base || 'estrela', sy = 0.47, R = Math.min(W, D) * 0.45;
+    if (b === 'disco') cil(g, R * 0.8, 0.02, bc, 0, 0, 0, mo, 32);
+    else { var n = b === 'quatro' ? 4 : 5; for (var i = 0; i < n; i++) { var a = i * Math.PI * 2 / n, br = caixa(g, R, 0.03, 0.04, bc, 0, 0, 0, mo); br.position.set(Math.cos(a) * R / 2, 0.06, Math.sin(a) * R / 2); br.rotation.y = -a; var rd = cil(g, 0.025, 0.03, '#1a1a1a', 0, 0, 0, null, 12); rd.rotation.z = Math.PI / 2; rd.position.set(Math.cos(a) * R, 0.025, Math.sin(a) * R); } }
+    cil(g, 0.025, sy - 0.12, '#555555', 0, b === 'disco' ? 0.02 : 0.08, 0, mo, 12);
+    almofada(g, W * 0.82, 0.08, D * 0.8, c, 0, sy - 0.08, 0.02, 0.035);
+    var bh = H - sy - 0.04, bw = W * 0.78;
+    if (m.rattan) { caixa(g, bw, bh * 0.75, 0.02, matFrente('#ffffff', 'rattan', bw, bh), 0, sy + 0.12, -D / 2 + 0.06); caixa(g, bw + 0.03, 0.03, 0.03, m.madeira || '#4a3426', 0, sy + 0.12 + bh * 0.75, -D / 2 + 0.06, { r: 0.6, tex: 'madeira' }); [-1, 1].forEach(function (s2) { caixa(g, 0.025, bh * 0.85, 0.025, m.madeira || '#4a3426', s2 * bw / 2, sy, -D / 2 + 0.06, { r: 0.6, tex: 'madeira' }); }); }
+    else if (m.concha) { var bz = new T.Group(); g.add(bz); bz.scale.z = D / W; concha(bz, W * 0.45, bh + 0.08, sy - 0.04, c, 1.15, 0.02, 0.6, 0.06); }
+    else { var cs = almofada(g, bw, bh, 0.06, m.rede ? tom(c, 0.8) : c, 0, sy + 0.03, -D / 2 + 0.07, 0.04); cs.rotation.x = -0.1; caixa(g, 0.04, 0.16, 0.03, '#2b2b2b', 0, sy - 0.04, -D / 2 + 0.06, mo); }
+    if (m.cabeca) almofada(g, bw * 0.55, 0.14, 0.06, c, 0, H - 0.12, -D / 2 + 0.03, 0.03);
+    if (m.bracos) [-1, 1].forEach(function (s2) { caixa(g, 0.025, 0.2, 0.025, bc, s2 * (W * 0.43), sy - 0.02, 0, mo); almofada(g, 0.06, 0.03, D * 0.4, '#2b2b2b', s2 * (W * 0.43), sy + 0.18, 0, 0.012); });
   };
   // reflexos suaves (ambiente de estúdio) para metal, vidro e vernizes
   function ambiente(r) {

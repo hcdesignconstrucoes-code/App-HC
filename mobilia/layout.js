@@ -24,7 +24,12 @@
     candeeiro:     { nome: 'Candeeiro de pé', curto: '', w: 0.32, d: 0.32, preco: 89, cor: '#efe8da', redonda: true },
     puff:          { nome: 'Puff', curto: 'Puff', w: 0.55, d: 0.55, preco: 99, cor: '#e3d9c5' },
     banco_bar:     { nome: 'Banco alto', curto: '', w: 0.45, d: 0.5, preco: 109, cor: '#b49a7c' },
-    sofa_canto:    { nome: 'Sofá de canto', curto: 'Sofá', w: 2.8, d: 1.6, preco: 899, cor: '#d9cbb8' }
+    sofa_canto:    { nome: 'Sofá de canto', curto: 'Sofá', w: 2.8, d: 1.6, preco: 899, cor: '#d9cbb8' },
+    consola:       { nome: 'Consola de entrada', curto: 'Consola', w: 1.1, d: 0.38, preco: 199, cor: '#b98a5e' },
+    sapateira:     { nome: 'Sapateira', curto: 'Sapat.', w: 0.8, d: 0.35, preco: 99, cor: '#d8b98f' },
+    espelho:       { nome: 'Espelho', curto: '', w: 0.8, d: 0.08, preco: 159, cor: '#cfd6da', alto: true },
+    banco:         { nome: 'Banco', curto: 'Banco', w: 1.4, d: 0.4, preco: 199, cor: '#e3d9c5' },
+    cadeira_escritorio: { nome: 'Cadeira de escritório', curto: '', w: 0.6, d: 0.6, preco: 119, cor: '#3a3a3a' }
   };
   var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto de solteiro'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda / terraço'], ['outro', 'Outro']];
   var EPS = 0.02, cur = {}, OPT = null;
@@ -37,6 +42,7 @@
     if (pequenos) { var f = L[0]; L = L.slice(1).sort(function (a, b) { return a.w * a.d - b.w * b.d; }); L.unshift(f); }
     return L;
   }
+  function tem(id) { return !(OPT && OPT.modelos) || (OPT.modelos(id) || []).length > 0; }
   function usa(id, m) { if (m) cur[id] = { w: m.w, d: m.d, redonda: m.redonda, m: m.id }; else delete cur[id]; }
   // tenta o modelo escolhido e, se não couber, os outros modelos da mesma categoria
   function tenta(id, fn, pequenos) {
@@ -307,9 +313,22 @@
     cabeceiras(P, b, true);
     tenta('roupeiro', function () { return naParede(P, 'roupeiro', { pass: 0.75, score: function (r, p, a) { return (p === b.parede ? 2 : 0) + Math.min(a, wallLen(P.Z, p) - a - r.w - 0) * 0.3; } }); }, true);
     tenta('comoda', function () { return naParede(P, 'comoda', { pass: 0.7, score: function (r, p) { return (p === opp(b.parede) ? 0 : 1) + Math.abs(dist(r, b) - 2) * 0.2; } }); }, true);
+    if (tem('banco')) bancoPe(P, b);
+    if (tem('espelho') && P.Z.L * P.Z.C >= 11) tenta('espelho', function () { return naParede(P, 'espelho', { pass: 0.8 }); }, true);
+  }
+  // banco aos pés da cama
+  function bancoPe(P, b) {
+    return tenta('banco', function () {
+      var K = D('banco'); if (K.w > b.w + 0.02) return null; var c = cen(b), r, rot = b.rot;
+      if (rot === 0) r = { x: c.x - K.w / 2, y: b.y - 0.06 - K.d, w: K.w, h: K.d };
+      else if (rot === 180) r = { x: c.x - K.w / 2, y: b.y + b.h + 0.06, w: K.w, h: K.d };
+      else if (rot === 90) r = { x: b.x + b.w + 0.06, y: c.y - K.w / 2, w: K.d, h: K.w };
+      else r = { x: b.x - 0.06 - K.d, y: c.y - K.w / 2, w: K.d, h: K.w };
+      var sv = P.livres; P.livres = sv.filter(function (z) { return !ov(z, r); }); var it = poe(P, 'banco', r, rot, 0.55); P.livres = it ? P.livres : sv; return it;
+    }, true);
   }
   function secretariaCom(P, cadeiraId) {
-    var Z = P.Z;
+    var Z = P.Z; if (!cadeiraId && tem('cadeira_escritorio')) cadeiraId = 'cadeira_escritorio';
     var s = tenta('secretaria', function () {
       return naParede(P, 'secretaria', { pass: 0.85, score: function (r, p, a) { var w = temVao(Z, p, a, r.w > r.h ? r.w : r.h, Z.janelas) ? -2 : 0; return w + (P.its.some(function (q) { return q.id === 'sofa' && dist(q, r) < 2; }) ? 2 : 0); } });
     }, true);
@@ -348,12 +367,14 @@
     if (Z.L * Z.C >= 12) tenta('aparador', function () { return naParede(P, 'aparador', { pass: 0.5 }); }, true);
   }
   function hall(P) {
-    var Z = P.Z, estreito = Math.min(Z.L, Z.C);
-    if (estreito < 1.25) return;
-    tenta('aparador', function () {
-      var d = D('aparador'); if (estreito - d.d < 0.9) return null;
-      return naParede(P, 'aparador', { pass: 0.85, score: function (r, p, a) { return -wallLen(Z, p) * 0.2 + Math.abs(a + d.w / 2 - wallLen(Z, p) / 2) * 0.1; } });
-    }, true);
+    var Z = P.Z, estreito = Math.min(Z.L, Z.C), A = Z.L * Z.C, ok = null;
+    if (estreito < 1.1) return;
+    function centro(id) { var d = D(id); return function (r, p, a) { return -wallLen(Z, p) * 0.2 + Math.abs(a + d.w / 2 - wallLen(Z, p) / 2) * 0.1; }; }
+    if (tem('consola') && (estreito < 1.7 || !tem('aparador'))) ok = tenta('consola', function () { var d = D('consola'); if (estreito - d.d < 0.8) return null; return naParede(P, 'consola', { pass: 0.8, score: centro('consola') }); }, true);
+    if (!ok && estreito >= 1.25) ok = tenta('aparador', function () { var d = D('aparador'); if (estreito - d.d < 0.9) return null; return naParede(P, 'aparador', { pass: 0.85, score: centro('aparador') }); }, true);
+    if (tem('sapateira') && A >= 3) tenta('sapateira', function () { var d = D('sapateira'); if (estreito - d.d < 0.8) return null; return naParede(P, 'sapateira', { pass: 0.8 }); }, true);
+    if (tem('espelho')) tenta('espelho', function () { return naParede(P, 'espelho', { pass: 0.8 }); }, true);
+    if (tem('banco') && A >= 5) tenta('banco', function () { var d = D('banco'); if (estreito - d.d < 0.9) return null; return naParede(P, 'banco', { pass: 0.9 }); }, true);
   }
   function varanda(P) {
     var Z = P.Z; if (Math.min(Z.L, Z.C) < 1.15 || Z.L * Z.C < 2.4) return;
