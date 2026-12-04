@@ -290,14 +290,14 @@ details.room .bd{padding:0 18px 12px}
   // medidas
   o+='<text x="'+L*s/2+'" y="'+(-0.18*s)+'" text-anchor="middle" font-size="'+0.17*s+'" fill="#6b7280" font-family="Inter,sans-serif">'+m2(L)+' m</text>';
   o+='<text transform="translate('+(-0.18*s)+','+Cc*s/2+') rotate(-90)" text-anchor="middle" font-size="'+0.17*s+'" fill="#6b7280" font-family="Inter,sans-serif">'+m2(Cc)+' m</text>';
-  p.items.forEach(function(it,i){if(off[pid(p,i)])return;var c=CAT[it.id],x=it.x*s,y=it.y*s,w=it.w*s,h=it.h*s;
+  p.items.forEach(function(it,i){if(off[pid(p,i)])return;var c0=CAT[it.id],mc=(typeof modeloDe==='function'&&it.m)?modeloDe(it):null,c={cor:(mc&&mc.cor)||c0.cor,chao:c0.chao,alto:c0.alto,curto:c0.curto},x=it.x*s,y=it.y*s,w=it.w*s,h=it.h*s;
    if(it.redonda)o+='<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+w/2+'" ry="'+h/2+'" fill="'+c.cor+'" stroke="#8a8170" stroke-width="2"/>';
    else o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(c.chao?6:8)+'" fill="'+c.cor+'" stroke="'+(c.chao?'#cfc6b6':c.alto?'#5e5444':'#8a8170')+'" stroke-width="'+(c.alto?3:2)+'"'+(c.chao?' stroke-dasharray="8 6"':'')+'/>';
    if(it.id==='cama'||it.id==='cama_solteiro'){var r=it.rot,pw=w,ph=h;// almofadas junto à cabeceira
     var pl=r===0?[x+0.1*s,y+h-0.45*s,w-0.2*s,0.3*s]:r===180?[x+0.1*s,y+0.15*s,w-0.2*s,0.3*s]:r===90?[x+0.15*s,y+0.1*s,0.3*s,h-0.2*s]:[x+w-0.45*s,y+0.1*s,0.3*s,h-0.2*s];
     o+='<rect x="'+pl[0]+'" y="'+pl[1]+'" width="'+pl[2]+'" height="'+pl[3]+'" rx="6" fill="#fff" stroke="#bbb" stroke-width="1.5"/>'}
    if(c.curto&&it.id!=='cadeira'&&it.id!=='cabeceira'){var fs=Math.min(0.16*s,Math.max(w,h)/c.curto.length*1.5);var vert=h>w*1.4;
-    o+='<text '+(vert?'transform="translate('+(x+w/2+fs*0.35)+','+(y+h/2)+') rotate(-90)" x="0" y="0"':'x="'+(x+w/2)+'" y="'+(y+h/2+fs*0.35)+'"')+' text-anchor="middle" font-size="'+fs+'" font-weight="600" fill="#3d382f" font-family="Inter,sans-serif">'+esc(c.curto)+'</text>'}});
+    o+='<text '+(vert?'transform="translate('+(x+w/2+fs*0.35)+','+(y+h/2)+') rotate(-90)" x="0" y="0"':'x="'+(x+w/2)+'" y="'+(y+h/2+fs*0.35)+'"')+' text-anchor="middle" font-size="'+fs+'" font-weight="600" fill="'+(escuro(c.cor)?'#ffffff':'#3d382f')+'" font-family="Inter,sans-serif">'+esc(c.curto)+'</text>'}});
   o+='<rect x="0" y="0" width="'+L*s+'" height="'+Cc*s+'" fill="none" stroke="#1a1a1a" stroke-width="'+0.12*s+'"/>';
   function vao(v,cor,larg){var a=v.inicio*s,b=(v.inicio+v.largura)*s,t=0.13*s;
    if(v.parede==='cima')return '<line x1="'+a+'" y1="0" x2="'+b+'" y2="0" stroke="'+cor+'" stroke-width="'+larg+'"/>';
@@ -311,6 +311,7 @@ details.room .bd{padding:0 18px 12px}
    else if(v.parede==='esq')o+='<path d="M0,'+a+' L'+wd+','+a+' A'+wd+','+wd+' 0 0 1 0,'+(a+wd)+'" '+st+'/>';
    else o+='<path d="M'+L*s+','+a+' L'+(L*s-wd)+','+a+' A'+wd+','+wd+' 0 0 0 '+L*s+','+(a+wd)+'" '+st+'/>'});
   return o+'</g></svg>'}
+ function escuro(h){var m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return false;var n=parseInt(m[1],16);return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))<120}
  function pid(p,i){return plans.indexOf(p)+':'+i}
  function grupos(p){var g={},ord=[];p.items.forEach(function(it,i){if(it.parte)return;var k=it.id+'|'+(it.m||'');if(!g[k]){g[k]={id:it.id,m:it.m||'',k:k,idx:[]};ord.push(g[k])}g[k].idx.push(i)});ord.forEach(function(gp){gp.inf=info(p.items[gp.idx[0]])});return ord}
  function idsGrupo(p,gp){return p.items.map(function(it,i){return (it.id===gp.id&&(it.m||'')===gp.m)||(gp.id==='varanda'&&it.parte)?pid(p,i):null}).filter(Boolean)}
@@ -358,9 +359,10 @@ details.room .bd{padding:0 18px 12px}
    head();var nm=($('nome').value||'').trim();doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(10);doc.text('A sua casa mobilada',MX,y);y+=7;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text((nm?'Para: '+nm+' · ':'')+(casa||plans.length+' divisões'),MX,y);y+=8;
    for(var i=0;i<plans.length;i++){var p=plans[i];if(!p.items.length)continue;var gs=grupos(p).filter(function(gp){return gp.idx.some(function(x){return !off[pid(p,x)]})});if(!gs.length)continue;
     var sv=await svgToJpeg(svgRoom(p),1400),pw=PW-2*MX,ph=sv?pw*sv.h/sv.w:0;if(ph>120){ph=120;pw=ph*sv.w/sv.h}
-    need(14+ph+gs.length*13);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(10);doc.text(p.d.nome,MX,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(110);doc.text(m2(p.d.largura)+' × '+m2(p.d.comprimento)+' m · '+m2(p.d.largura*p.d.comprimento)+' m²',PW-MX,y,{align:'right'});y+=4;
+    need(14+ph+Math.min(gs.length,2)*13);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(10);doc.text(p.d.nome,MX,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(110);doc.text(m2(p.d.largura)+' × '+m2(p.d.comprimento)+' m · '+m2(p.d.largura*p.d.comprimento)+' m²',PW-MX,y,{align:'right'});y+=4;
     if(sv){doc.addImage(sv.d,'JPEG',MX+(PW-2*MX-pw)/2,y,pw,ph);y+=ph+4}
-    gs.forEach(function(gp){var c=gp.inf,n=gp.idx.filter(function(x){return !off[pid(p,x)]}).length;need(13);if(fotos[gp.id])doc.addImage(fotos[gp.id],'JPEG',MX,y,11,11);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20);doc.text((n>1?n+' × ':'')+c.nome,MX+14,y+4.5);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text(c.w+' × '+c.d+' cm · '+eur(c.preco)+'/un.',MX+14,y+9);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20);doc.text(eur(n*c.preco),PW-MX,y+6.5,{align:'right'});y+=13});
+    for(var gi=0;gi<gs.length;gi++){var gq=gs[gi];if(gq.m&&!gq.f3){var mm=modeloPorId(gq.m);if(mm){var u3=await window.MOB3D.miniatura(mm,240);if(u3)gq.f3=await toJpeg(u3,160)}}}
+    gs.forEach(function(gp){var c=gp.inf,n=gp.idx.filter(function(x){return !off[pid(p,x)]}).length;need(13);var ft=gp.f3||fotos[gp.id];if(ft)doc.addImage(ft,'JPEG',MX,y,11,11);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20);doc.text((n>1?n+' × ':'')+c.nome+(gp.m&&nomeCor(modeloPorId(gp.m))?' ('+nomeCor(modeloPorId(gp.m))+')':''),MX+14,y+4.5);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text(c.w+' × '+c.d+' cm · '+eur(c.preco)+'/un.',MX+14,y+9);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(20);doc.text(eur(n*c.preco),PW-MX,y+6.5,{align:'right'});y+=13});
     y+=4}
    var c=contas();need(34);doc.setDrawColor(10);doc.setLineWidth(.4);doc.line(MX,y,PW-MX,y);y+=7;doc.setFontSize(11);doc.setFont('helvetica','normal');doc.setTextColor(30);
    doc.text('Mobília',MX,y);doc.text(eur(c.mob),PW-MX,y,{align:'right'});y+=6;doc.text('Entrega e montagem',MX,y);doc.text(eur(c.mont),PW-MX,y,{align:'right'});y+=8;
