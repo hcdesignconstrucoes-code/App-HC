@@ -11,7 +11,7 @@
       "maxDuration": 30
     },
     "api/mobilia.js": {
-      "maxDuration": 60
+      "maxDuration": 300
     }
   }
 }

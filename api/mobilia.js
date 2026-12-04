@@ -1,73 +1,256 @@
-// Vercel Serverless Function: lê a planta de uma casa (imagens das páginas do projeto) e devolve as divisões em JSON.
+// Vercel Serverless Function: lê a planta de uma casa e devolve as divisões em JSON (medidas em metros).
 // Página pública (mobilia.html) — não exige sessão. Usa ANTHROPIC_API_KEY (obrigatória).
-// MOB_MODEL (opcional) — por omissão claude-sonnet-5-5.
+// Fases:
+//   fase "zonas"  — imagens das folhas inteiras (baixa resolução) → onde está desenhada cada planta, escala e piso.
+//   fase "planta" — planta recortada com grelha de coordenadas + ampliações → divisões com forma real, portas,
+//                   janelas, tomadas, TV, rede, móveis fixos, convertidas para metros.
+//   sem fase      — modo antigo (só retângulos), para compatibilidade.
+// MOB_MODEL (opcional) — modelo para ler a planta (por omissão claude-opus-5-5). MOB_MODEL_RAPIDO — para as zonas.
 
 const TIPOS = ['sala', 'sala_cozinha', 'cozinha', 'quarto_casal', 'quarto', 'escritorio', 'wc', 'hall', 'lavandaria', 'varanda', 'outro'];
+const PONTOS = ['tv', 'rede', 'tomada', 'tomada_alta', 'tomada_bancada', 'luz_parede', 'luz_leitura', 'ac', 'radiador'];
+const FIXOS = ['bancada', 'ilha', 'roupeiro', 'armario', 'lareira', 'escada', 'pilar', 'courette', 'sanitario', 'duche', 'banheira', 'lavatorio', 'electrodomestico', 'outro'];
+const ALTOS = { roupeiro: 1, armario: 1, pilar: 1, courette: 1, electrodomestico: 1 };
 
-const prompt = (notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal.
-Estas imagens são páginas do projeto / planta de uma casa. Identifica cada divisão e as suas medidas interiores.
-Responde APENAS com um objeto JSON, sem texto à volta:
+// ---------- prompts ----------
+const promptZonas = (n) => `Estas ${n} imagens são folhas de um projeto de uma casa (podem ter legendas, carimbos e quadros à volta).
+Para cada folha, encontra cada planta de piso desenhada (o desenho das paredes da casa vista de cima). Ignora legendas, quadros, carimbos, cortes, alçados e pormenores.
+Responde APENAS com JSON:
+{"zonas":[{"img": índice da imagem a começar em 0,
+  "caixa": [x0,y0,x1,y1] retângulo que contém TODA a planta desse piso, com folga, em milésimos da largura (x) e da altura (y) da imagem (0 a 1000),
+  "piso": "nome do piso se estiver escrito (ex.: Piso 1, R/C) ou null",
+  "escala": "escala escrita na folha, ex. 1:50, ou null",
+  "area_m2": área desse piso se estiver escrita, ou null}]}
+Se uma imagem não tiver nenhuma planta de piso, não a incluas. Se nenhuma tiver, devolve {"zonas":[]}.`;
+
+const promptPlanta = (meta, notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal. Vais ler a planta de um piso de uma casa com o máximo cuidado, como se fosses tu a medir a obra.
+
+IMAGENS
+- A 1.ª imagem é a planta inteira com uma grelha de coordenadas por cima: x de 0 a ${meta.W} para a direita, y de 0 a ${meta.H} para baixo. Linhas finas a cada 25 unidades, mais escuras e numeradas a cada 100.
+- As outras imagens são ampliações de partes da mesma planta, com a MESMA grelha e os MESMOS números. Usa-as para ler textos, cotas e símbolos pequenos e para acertar posições. Todas as coordenadas que deres são nesta grelha.
+${meta.escala ? '- Escala indicada na folha: ' + meta.escala + '.' : ''}${meta.piso ? '\n- Piso: ' + meta.piso + '.' : ''}
+
+O QUE TENS DE IDENTIFICAR (percorre a planta divisão a divisão)
+1. Paredes: traço grosso, a cinzento ou preenchido. O contorno de cada divisão é a FACE INTERIOR das paredes que a fecham.
+2. Divisões: o nome escrito, se existir. Se não houver nomes, deduz pelo que está desenhado: cozinha (bancadas, placa, frigorífico, forno), I.S./WC (sanita, lavatório, duche, banheira), quarto (cama ou roupeiro, espaço fechado com porta), sala (maior espaço social, lareira, sofá), hall/corredor (espaço de passagem com portas para outras divisões), lavandaria (máquinas), escada.
+   Cozinha aberta para a sala sem parede entre elas = uma só divisão "sala_cozinha".
+3. Forma real: se a divisão não for retangular (em L, com recortes, pilares a entrar, courettes), dá o polígono com todos os cantos. Só ângulos retos quando as paredes forem retas.
+4. Portas: o vão na parede (onde está o arco de abertura ou a folha). "abre": dentro (o arco está dentro desta divisão), fora, correr, ou vao (passagem sem porta).
+5. Janelas e portas de varanda: traços finos paralelos na espessura da parede exterior.
+6. Pontos elétricos e de comunicações (lê a legenda da folha, se houver, para saber o que cada símbolo é): TV, rede/dados/internet, tomadas baixas, tomadas altas, tomadas de bancada, apliques de parede, luz de leitura (cabeceira), ar condicionado, radiadores/toalheiros. Dá a posição de cada um — são muito importantes para saber onde vai a TV, a cama e a secretária.
+7. Coisas fixas que ocupam o chão: bancadas e ilha de cozinha, roupeiros e armários embutidos, lareira, escadas, pilares, courettes, sanitários, base de duche, banheira, lavatório, eletrodomésticos.
+8. Cotas escritas (números de medidas com linhas de cota): servem para calibrar a escala. Se o cliente indicar uma medida (ver no fim), põe-na também em "cotas" com os extremos da parede a que corresponde.
+
+RESPONDE APENAS COM JSON (sem texto à volta):
 {
- "casa": "descrição curta (ex.: Apartamento T2, 85 m²) ou null",
- "divisoes": [
-  { "nome": "nome como está na planta (ex.: Sala, Quarto 1, Suite, Cozinha, I.S.)",
-    "tipo": um destes: ${TIPOS.join(', ')},
-    "largura": medida horizontal interior em metros, tal como a divisão aparece na planta,
-    "comprimento": medida vertical interior em metros, tal como aparece na planta,
-    "portas": [ { "parede": "cima" | "baixo" | "esq" | "dir", "inicio": distância em metros desde o canto superior esquerdo da divisão ao longo dessa parede, "largura": largura da porta em metros } ],
-    "janelas": [ { "parede": "cima" | "baixo" | "esq" | "dir", "inicio": metros, "largura": metros } ] } ],
+ "escala": "escala escrita, ex. 1:50, ou null",
+ "area_total_m2": área do piso se estiver escrita, ou null,
+ "cotas": [ {"a":[x,y], "b":[x,y], "metros": valor} ],   // até 8 cotas escritas na planta, com os dois extremos do que medem
+ "divisoes": [ {
+   "nome": "nome escrito ou deduzido (ex.: Sala, Cozinha, Quarto 1, Suite, I.S. 1, Hall)",
+   "tipo": um de ${TIPOS.join(', ')},
+   "poligono": [[x,y], ...],   // face interior das paredes, sentido horário, 4 pontos se retangular
+   "largura_m": n, "comprimento_m": n,   // a tua estimativa em metros do retângulo que envolve o polígono (largura = ao longo de x)
+   "portas": [ {"a":[x,y], "b":[x,y], "abre": "dentro|fora|correr|vao"} ],   // a e b = extremos do vão, sobre a linha da parede
+   "janelas": [ {"a":[x,y], "b":[x,y], "porta": true|false} ],   // porta true = porta-janela / porta de varanda
+   "pontos": [ {"x":n, "y":n, "tipo": um de ${PONTOS.join(', ')}} ],
+   "fixos": [ {"x0":n, "y0":n, "x1":n, "y1":n, "tipo": um de ${FIXOS.join(', ')}} ]
+ } ],
  "notas": "dúvidas importantes ou null"
 }
-Regras:
-- Usa as cotas escritas na planta; se não houver, estima pela escala ou pelo tamanho de portas (≈0,80 m) e camas desenhadas.
-- Para divisões em L ou irregulares, dá o retângulo principal utilizável.
-- "quarto_casal" para a suite ou o maior quarto; "quarto" para os outros quartos. "varanda" para varandas, terraços e marquises. "hall" para entradas e corredores. "sala_cozinha" quando sala e cozinha estão no mesmo espaço aberto.
-- "parede" e "inicio": "cima"/"baixo" medem da esquerda para a direita; "esq"/"dir" medem de cima para baixo.
-- Inclui corredores, I.S. e varandas mas com o tipo certo.
-- Números com ponto decimal. Se as imagens não forem uma planta de casa, devolve {"erro":"não parece uma planta"}.
+REGRAS
+- "quarto_casal" para a suite ou o maior quarto; "quarto" para os outros. "varanda" para varandas, terraços e marquises. "hall" para entradas e corredores.
+- Inclui todas as divisões (também I.S., corredores, varandas e lavandaria), cada uma com o tipo certo. A escada não é divisão: põe-na como fixo "escada" da divisão onde está.
+- Os pontos e os fixos pertencem à divisão onde estão desenhados. Pontos encostados a uma parede: coordenadas sobre essa parede.
+- Coordenadas com 1 casa decimal no máximo. Sê preciso: confirma cada canto nas ampliações.
+- Se as imagens não forem uma planta de casa, devolve {"erro":"não parece uma planta"}.
 ${notas ? 'Informação dada pelo cliente: ' + notas : ''}`;
 
-// limite simples por IP (por instância): 5 plantas por hora
+const promptEstilo = () => `Estas fotos mostram uma casa (como está agora, ou como o cliente quer que fique: render ou inspiração).
+Identifica o estilo de decoração e o que deve orientar a escolha dos móveis. Responde APENAS com JSON:
+{"estilo": "nome curto em português (ex.: Japandi, Nórdico, Moderno minimalista, Industrial, Clássico, Rústico, Mediterrânico, Boho, Contemporâneo)",
+ "resumo": "uma frase sobre o ambiente",
+ "cores": ["#rrggbb", ...]  // 3 a 6 cores principais dos móveis e têxteis (não das paredes)
+ "madeira": "clara" | "media" | "escura" | "nenhuma",
+ "metal": "preto" | "dourado" | "inox" | "nenhum",
+ "tecidos": palavras de: boucle, linho, algodao, veludo, chenille, pele, juta, la,
+ "materiais": outras palavras úteis (ex.: carvalho, nogueira, rattan, vime, marmore, travertino, vidro, cimento, lacado),
+ "formas": palavras de: curvas, retas, redondas, baixas, pernas_finas, macicas,
+ "evitar": palavras de materiais ou estilos que não combinam}
+Se as fotos não mostrarem uma casa, devolve {"erro":"não parece uma casa"}.`;
+
+const promptAntigo = (notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal.
+Estas imagens são páginas do projeto / planta de uma casa. Identifica cada divisão e as suas medidas interiores.
+Responde APENAS com um objeto JSON, sem texto à volta:
+{"casa":"descrição curta ou null","divisoes":[{"nome":"","tipo":um de ${TIPOS.join(', ')},"largura":m,"comprimento":m,
+"portas":[{"parede":"cima|baixo|esq|dir","inicio":m,"largura":m}],"janelas":[{"parede":"cima|baixo|esq|dir","inicio":m,"largura":m}]}],"notas":null}
+"inicio" mede-se a partir do canto superior esquerdo (cima/baixo: da esquerda para a direita; esq/dir: de cima para baixo).
+${notas ? 'Informação dada pelo cliente: ' + notas : ''}`;
+
+// ---------- limite por IP (por instância): 10 plantas por hora ----------
 const VEZES = new Map();
-function limite(req) {
+function limite(req, conta) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim(), agora = Date.now();
   const L = (VEZES.get(ip) || []).filter(t => agora - t < 3600e3);
-  if (L.length >= 5) { VEZES.set(ip, L); return false; }
-  L.push(agora); VEZES.set(ip, L);
+  if (L.length >= 10) { VEZES.set(ip, L); return false; }
+  if (conta) L.push(agora);
+  VEZES.set(ip, L);
   if (VEZES.size > 5000) VEZES.clear();
   return true;
 }
+
+// ---------- chamada ao modelo ----------
+async function pergunta(model, blocks, texto, pensar, maxTok) {
+  const corpo = { model, max_tokens: maxTok, messages: [{ role: 'user', content: [...blocks, { type: 'text', text: texto }] }] };
+  if (pensar) corpo.thinking = { type: 'enabled', budget_tokens: pensar };
+  let r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo)
+  });
+  let j = await r.json();
+  if (!r.ok && pensar && /thinking/i.test(JSON.stringify(j))) { delete corpo.thinking; corpo.max_tokens = Math.min(maxTok, 16000); r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo) }); j = await r.json(); }
+  if (!r.ok) throw new Error((j && j.error && j.error.message) || 'Erro na análise');
+  const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('Não foi possível ler a planta.');
+  return JSON.parse(m[0].replace(/\/\/[^\n"]*$/gm, ''));
+}
+const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : NaN; };
+const r2 = x => Math.round(x * 100) / 100;
+const pt = p => Array.isArray(p) && p.length >= 2 && isFinite(num(p[0])) && isFinite(num(p[1])) ? [num(p[0]), num(p[1])] : null;
+
+// ---------- geometria ----------
+function areaPol(P) { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
+function dentro(P, x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+// endireita o polígono: cantos quase alinhados passam a ter o mesmo x ou y (paredes direitas)
+function endireita(P, tol) {
+  P = P.slice(); const n = P.length;
+  for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n];
+    if (Math.abs(a[0] - b[0]) < tol && Math.abs(a[1] - b[1]) > tol) { const x = (a[0] + b[0]) / 2; P[i] = [x, a[1]]; P[(i + 1) % n] = [x, b[1]]; }
+    else if (Math.abs(a[1] - b[1]) < tol && Math.abs(a[0] - b[0]) > tol) { const y = (a[1] + b[1]) / 2; P[i] = [a[0], y]; P[(i + 1) % n] = [b[0], y]; }
+  }
+  // tira pontos repetidos ou colineares
+  const out = [];
+  P.forEach((p, i) => { const a = P[(i - 1 + n) % n], b = P[(i + 1) % n]; if (Math.hypot(p[0] - a[0], p[1] - a[1]) < tol / 2) return; if ((Math.abs(a[0] - p[0]) < 1e-6 && Math.abs(b[0] - p[0]) < 1e-6) || (Math.abs(a[1] - p[1]) < 1e-6 && Math.abs(b[1] - p[1]) < 1e-6)) return; out.push(p); });
+  return out.length >= 3 ? out : P;
+}
+// partes do retângulo envolvente que ficam fora do polígono (divisões em L, recortes)
+function foraDe(P, L, C) {
+  const xs = [...new Set(P.map(p => p[0]).concat([0, L]).map(r2))].sort((a, b) => a - b), ys = [...new Set(P.map(p => p[1]).concat([0, C]).map(r2))].sort((a, b) => a - b);
+  const rows = [];
+  for (let j = 0; j < ys.length - 1; j++) {
+    let run = null; const row = [];
+    for (let i = 0; i < xs.length - 1; i++) {
+      const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2, out = !dentro(P, cx, cy);
+      if (out) { if (run) run.x1 = xs[i + 1]; else run = { x0: xs[i], x1: xs[i + 1] }; } else if (run) { row.push(run); run = null; }
+    }
+    if (run) row.push(run);
+    rows.push(row.map(r => ({ x: r.x0, y: ys[j], w: r.x1 - r.x0, h: ys[j + 1] - ys[j] })));
+  }
+  // junta faixas iguais de linhas seguidas
+  const res = [];
+  rows.forEach(row => row.forEach(r => { const prev = res.find(q => Math.abs(q.x - r.x) < 1e-6 && Math.abs(q.w - r.w) < 1e-6 && Math.abs(q.y + q.h - r.y) < 1e-6); if (prev) prev.h += r.h; else res.push(Object.assign({}, r)); }));
+  return res.filter(r => r.w * r.h > 0.04 && r.w > 0.05 && r.h > 0.05).map(r => ({ x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) }));
+}
+// vão (segmento) → parede do retângulo envolvente + posição absoluta
+function vao(a, b, L, C, larguraMin) {
+  let x1 = a[0], y1 = a[1], x2 = b[0], y2 = b[1];
+  const hor = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
+  if (hor) { const y = (y1 + y2) / 2; y1 = y2 = y; if (x2 < x1) [x1, x2] = [x2, x1]; } else { const x = (x1 + x2) / 2; x1 = x2 = x; if (y2 < y1) [y1, y2] = [y2, y1]; }
+  let largura = hor ? x2 - x1 : y2 - y1; if (largura < 0.4) return null; largura = Math.max(largura, larguraMin || 0);
+  let parede, inicio;
+  if (hor) { parede = y1 < C / 2 ? 'cima' : 'baixo'; inicio = x1; } else { parede = x1 < L / 2 ? 'esq' : 'dir'; inicio = y1; }
+  const naBorda = hor ? (y1 < 0.3 || y1 > C - 0.3) : (x1 < 0.3 || x1 > L - 0.3);
+  return { parede, inicio: r2(Math.max(0, inicio)), largura: r2(largura), x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2), interior: !naBorda || undefined };
+}
+
+// ---------- conversão da resposta da fase "planta" para metros ----------
+function converte(out, meta) {
+  const D = (Array.isArray(out.divisoes) ? out.divisoes : []).slice(0, 30).map(d => {
+    const P = (Array.isArray(d.poligono) ? d.poligono : []).map(pt).filter(Boolean);
+    return P.length >= 3 ? Object.assign({}, d, { P }) : null;
+  }).filter(Boolean);
+  if (!D.length) return { divisoes: [] };
+  // ---- escala: metros por unidade da grelha ----
+  const est = [];
+  (Array.isArray(out.cotas) ? out.cotas : []).forEach(c => { const a = pt(c && c.a), b = pt(c && c.b), m = num(c && c.metros); if (a && b && m > 0.3 && m < 40) { const u = Math.hypot(b[0] - a[0], b[1] - a[1]); if (u > 5) est.push(m / u); } });
+  const med = v => { const s = v.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+  let mpu = NaN, fonte = '';
+  const cotas = med(est), dada = num(meta.mpu);
+  if (dada > 0) { mpu = dada; fonte = 'escala'; if (cotas > 0 && Math.abs(cotas / dada - 1) > 0.12 && est.length >= 2) { mpu = cotas; fonte = 'cotas'; } }
+  else if (cotas > 0) { mpu = cotas; fonte = 'cotas'; }
+  const areaTot = num(out.area_total_m2) || num(meta.area);
+  if (!(mpu > 0) && areaTot > 10) { const su = D.reduce((s, d) => s + areaPol(d.P), 0); if (su > 0) { mpu = Math.sqrt(areaTot / su); fonte = 'area'; } }
+  if (!(mpu > 0)) { const r = []; D.forEach(d => { const xs = d.P.map(p => p[0]), ys = d.P.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), lw = num(d.largura_m), lc = num(d.comprimento_m); if (w > 5 && lw > 0.5) r.push(lw / w); if (h > 5 && lc > 0.5) r.push(lc / h); }); mpu = med(r); fonte = 'estimativa'; }
+  // confirmações: a escala escrita pode não corresponder ao tamanho da folha (ex.: desenho A1 impresso em A3)
+  if (mpu > 0 && fonte === 'escala' && areaTot > 10) { const su = D.reduce((s, d) => s + areaPol(d.P), 0) * mpu * mpu; const k = su / areaTot; if (k < 0.7 || k > 1.35) { mpu = Math.sqrt(areaTot / (su / mpu / mpu)); fonte = 'area'; } }
+  if (mpu > 0 && fonte !== 'cotas') { const pw = []; D.forEach(d => (Array.isArray(d.portas) ? d.portas : []).forEach(v => { const a = pt(v && v.a), b = pt(v && v.b); if (a && b && v.abre !== 'vao' && v.abre !== 'correr') pw.push(Math.hypot(b[0] - a[0], b[1] - a[1])); })); if (pw.length >= 3) { const md = med(pw) * mpu; if (md < 0.5 || md > 1.3) { mpu = 0.8 / med(pw); fonte = 'portas'; } } }
+  if (!(mpu > 0)) return { divisoes: [] };
+  const tol = 0.12 / mpu; // 12 cm
+  const divisoes = D.map(d => {
+    const P0 = endireita(d.P, tol), xs = P0.map(p => p[0]), ys = P0.map(p => p[1]), mx = Math.min(...xs), my = Math.min(...ys);
+    const M = p => [r2((p[0] - mx) * mpu), r2((p[1] - my) * mpu)];
+    const P = P0.map(M), L = r2((Math.max(...xs) - mx) * mpu), C = r2((Math.max(...ys) - my) * mpu);
+    if (!(L > 0.6 && C > 0.6 && L < 40 && C < 40)) return null;
+    const fora = foraDe(P, L, C);
+    const portas = (Array.isArray(d.portas) ? d.portas : []).slice(0, 10).map(v => { const a = pt(v && v.a), b = pt(v && v.b); if (!a || !b) return null; const o = vao(M(a), M(b), L, C, 0.6); if (o) o.abre = ['dentro', 'fora', 'correr', 'vao'].includes(v.abre) ? v.abre : 'dentro'; return o; }).filter(Boolean);
+    const janelas = (Array.isArray(d.janelas) ? d.janelas : []).slice(0, 10).map(v => { const a = pt(v && v.a), b = pt(v && v.b); if (!a || !b) return null; const o = vao(M(a), M(b), L, C, 0.4); if (o && v.porta) o.porta = true; return o; }).filter(Boolean);
+    const pontos = (Array.isArray(d.pontos) ? d.pontos : []).slice(0, 60).map(p => { const q = pt([p && p.x, p && p.y]); if (!q || !PONTOS.includes(p.tipo)) return null; const m = M(q); return { x: Math.min(L, Math.max(0, m[0])), y: Math.min(C, Math.max(0, m[1])), tipo: p.tipo }; }).filter(Boolean);
+    const fixos = (Array.isArray(d.fixos) ? d.fixos : []).slice(0, 30).map(f => { const a = pt([f && f.x0, f && f.y0]), b = pt([f && f.x1, f && f.y1]); if (!a || !b) return null; const A = M(a), B = M(b); const x = Math.max(0, Math.min(A[0], B[0])), y = Math.max(0, Math.min(A[1], B[1])), w = Math.min(L, Math.max(A[0], B[0])) - x, h = Math.min(C, Math.max(A[1], B[1])) - y; if (w < 0.08 || h < 0.08) return null; const t = FIXOS.includes(f.tipo) ? f.tipo : 'outro'; return { x: r2(x), y: r2(y), w: r2(w), h: r2(h), tipo: t, alto: !!ALTOS[t] || undefined }; }).filter(Boolean);
+    return {
+      nome: String(d.nome || 'Divisão').slice(0, 40), tipo: TIPOS.includes(d.tipo) ? d.tipo : 'outro', largura: L, comprimento: C,
+      poligono: P.length > 4 || fora.length ? P : undefined, fora: fora.length ? fora : undefined,
+      portas, janelas, pontos: pontos.length ? pontos : undefined, fixos: fixos.length ? fixos : undefined,
+      area: r2(areaPol(P)), ox: r2((mx) * mpu), oy: r2((my) * mpu)
+    };
+  }).filter(Boolean);
+  return { divisoes, escala: fonte, mpu, notas: out.notas || null };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido' });
-  if (!limite(req)) return res.status(429).json({ erro: 'Já analisou várias plantas na última hora. Tente mais tarde ou contacte-nos: +351 938 584 134.' });
+  const { imagens, notas, fase, meta } = req.body || {};
+  if (!limite(req, fase !== 'zonas' && fase !== 'estilo')) return res.status(429).json({ erro: 'Já analisou várias plantas na última hora. Tente mais tarde ou contacte-nos: +351 938 584 134.' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ erro: 'Serviço ainda não configurado.' });
-  const { imagens, notas } = req.body || {};
   if (!Array.isArray(imagens) || !imagens.length) return res.status(400).json({ erro: 'Envie pelo menos uma imagem da planta.' });
-  const L = imagens.slice(0, 4).filter(s => typeof s === 'string' && s.length < 2_800_000 && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200)));
+  const L = imagens.slice(0, 6).filter(s => typeof s === 'string' && s.length < 2_000_000 && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200)));
   if (!L.length) return res.status(400).json({ erro: 'Imagens inválidas.' });
   const blocks = L.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }));
+  const nt = String(notas || '').slice(0, 600);
+  const forte = process.env.MOB_MODEL || 'claude-opus-5-5', rapido = process.env.MOB_MODEL_RAPIDO || 'claude-sonnet-5-5';
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: process.env.MOB_MODEL || 'claude-sonnet-5-5', max_tokens: 6000, messages: [{ role: 'user', content: [...blocks, { type: 'text', text: prompt(String(notas || '').slice(0, 600)) }] }] })
-    });
-    const j = await r.json();
-    if (!r.ok) return res.status(502).json({ erro: (j && j.error && j.error.message) || 'Erro na análise' });
-    const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    const m = txt.match(/\{[\s\S]*\}/);
-    if (!m) return res.status(502).json({ erro: 'Não foi possível ler a planta.' });
-    let out; try { out = JSON.parse(m[0]); } catch (e) { return res.status(502).json({ erro: 'Não foi possível ler a planta.' }); }
+    if (fase === 'zonas') {
+      const out = await pergunta(rapido, blocks, promptZonas(L.length), 0, 2000);
+      const z = (Array.isArray(out.zonas) ? out.zonas : []).slice(0, 6).map(o => { const c = (Array.isArray(o.caixa) ? o.caixa : []).map(num); if (c.length !== 4 || c.some(v => !isFinite(v))) return null; return { img: Math.max(0, Math.min(L.length - 1, parseInt(o.img) || 0)), caixa: [Math.min(c[0], c[2]), Math.min(c[1], c[3]), Math.max(c[0], c[2]), Math.max(c[1], c[3])].map(v => Math.max(0, Math.min(1000, v))), piso: o.piso ? String(o.piso).slice(0, 30) : null, escala: o.escala ? String(o.escala).slice(0, 12) : null, area: num(o.area_m2) || null }; }).filter(o => o && o.caixa[2] - o.caixa[0] > 40 && o.caixa[3] - o.caixa[1] > 40);
+      return res.status(200).json({ zonas: z });
+    }
+    if (fase === 'estilo') {
+      const out = await pergunta(rapido, blocks.slice(0, 4), promptEstilo(), 0, 1500);
+      if (out.erro) return res.status(200).json(out);
+      const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n || 10).map(x => String(x).toLowerCase().slice(0, 30));
+      return res.status(200).json({ estilo: String(out.estilo || '').slice(0, 40), resumo: String(out.resumo || '').slice(0, 200), cores: (Array.isArray(out.cores) ? out.cores : []).filter(c => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6),
+        madeira: ['clara', 'media', 'escura', 'nenhuma'].includes(out.madeira) ? out.madeira : null, metal: ['preto', 'dourado', 'inox', 'nenhum'].includes(out.metal) ? out.metal : null,
+        tecidos: arr(out.tecidos), materiais: arr(out.materiais), formas: arr(out.formas), evitar: arr(out.evitar) });
+    }
+    if (fase === 'planta') {
+      const mt = meta && typeof meta === 'object' ? meta : {};
+      const M = { W: Math.round(num(mt.W) || 1000), H: Math.round(num(mt.H) || 1000), escala: mt.escala ? String(mt.escala).slice(0, 12) : null, piso: mt.piso ? String(mt.piso).slice(0, 30) : null, mpu: num(mt.mpu), area: num(mt.area) };
+      const out = await pergunta(forte, blocks, promptPlanta(M, nt), 10000, 32000);
+      if (out.erro) return res.status(200).json(out);
+      const r = converte(out, M);
+      r.divisoes.forEach(d => { if (M.piso) d.piso = M.piso; });
+      return res.status(200).json(r);
+    }
+    // modo antigo
+    const out = await pergunta(process.env.MOB_MODEL_ANTIGO || rapido, blocks, promptAntigo(nt), 0, 6000);
     if (out.erro) return res.status(200).json(out);
-    const n = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? Math.round(x * 100) / 100 : 0; };
+    const n = v => { const x = num(v); return isFinite(x) ? r2(x) : 0; };
     const P = ['cima', 'baixo', 'esq', 'dir'];
     const vaos = a => (Array.isArray(a) ? a : []).slice(0, 8).map(p => ({ parede: P.includes(p && p.parede) ? p.parede : 'baixo', inicio: n(p && p.inicio), largura: n(p && p.largura) || 0.8 }));
-    out.divisoes = (Array.isArray(out.divisoes) ? out.divisoes : []).slice(0, 20).map(d => ({
-      nome: String(d.nome || 'Divisão').slice(0, 40), tipo: TIPOS.includes(d.tipo) ? d.tipo : 'outro',
-      largura: Math.min(30, n(d.largura)), comprimento: Math.min(30, n(d.comprimento)), portas: vaos(d.portas), janelas: vaos(d.janelas)
-    })).filter(d => d.largura > 0.5 && d.comprimento > 0.5);
+    out.divisoes = (Array.isArray(out.divisoes) ? out.divisoes : []).slice(0, 20).map(d => ({ nome: String(d.nome || 'Divisão').slice(0, 40), tipo: TIPOS.includes(d.tipo) ? d.tipo : 'outro', largura: Math.min(30, n(d.largura)), comprimento: Math.min(30, n(d.comprimento)), portas: vaos(d.portas), janelas: vaos(d.janelas) })).filter(d => d.largura > 0.5 && d.comprimento > 0.5);
     return res.status(200).json(out);
   } catch (e) {
     return res.status(500).json({ erro: 'Não foi possível ler a planta: ' + (e && e.message) });
   }
 };
+module.exports.converte = converte;
