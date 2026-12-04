@@ -433,7 +433,9 @@ details.room>summary b{font-size:21px}details.room>summary .rs{font-family:Fraun
   var ims=[comGrelha(c,0,0,W,H,uPx,1568)];
   if(lado>1900){var ox=W*0.12,oy=H*0.12;[[0,0],[1,0],[0,1],[1,1]].forEach(function(q){var u0=q[0]?W/2-ox:0,v0=q[1]?H/2-oy:0,u1=q[0]?W:W/2+ox,v1=q[1]?H:H/2+oy;ims.push(comGrelha(c,u0,v0,u1,v1,uPx,1568))})}
   var E=escalaNum(z.escala),mpu=R.ptsLado&&E?(R.ptsLado/1000)*(0.0254/72)*E:0;
-  var r=await fetch('/api/mobilia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fase:'planta',imagens:ims,notas:notas,meta:{W:W,H:H,escala:z.escala,piso:z.piso,mpu:mpu,area:z.area}})});
+  // legenda dos símbolos (se existir na folha): vai como última imagem, sem grelha
+  var temLeg=false;if(z.legenda&&ims.length<6){try{var lg=await recorte(f,z.legenda),cl=lg.c,dl=fit(cl.width,cl.height,1568),c3=document.createElement('canvas');c3.width=dl[0];c3.height=dl[1];var g3=c3.getContext('2d');g3.fillStyle='#fff';g3.fillRect(0,0,dl[0],dl[1]);g3.drawImage(cl,0,0,dl[0],dl[1]);ims.push(c3.toDataURL('image/jpeg',.86).split(',')[1]);temLeg=true}catch(e){}}
+  var r=await fetch('/api/mobilia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fase:'planta',imagens:ims,notas:notas,meta:{W:W,H:H,escala:z.escala,piso:z.piso,mpu:mpu,area:z.area,legenda:temLeg}})});
   var j=await r.json().catch(function(){return {}});if(!r.ok||j.erro)throw new Error(j.erro||'Não foi possível ler a planta.');return j}
  var ESTILO=null;
  async function lerEstilo(){ESTILO=null;notaC={};if(!fotos.length)return;try{var r=await fetch('/api/mobilia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fase:'estilo',imagens:fotos.map(function(d){return d.split(',')[1]})})});var j=await r.json().catch(function(){return {}});if(r.ok&&j&&j.estilo)ESTILO=j}catch(e){}}
@@ -500,8 +502,8 @@ details.room>summary b{font-size:21px}details.room>summary .rs{font-family:Fraun
    if(v.parede==='baixo')return '<line x1="'+a+'" y1="'+Cc*s+'" x2="'+b+'" y2="'+Cc*s+'" stroke="'+cor+'" stroke-width="'+larg+'"/>';
    if(v.parede==='esq')return '<line x1="0" y1="'+a+'" x2="0" y2="'+b+'" stroke="'+cor+'" stroke-width="'+larg+'"/>';
    return '<line x1="'+L*s+'" y1="'+a+'" x2="'+L*s+'" y2="'+b+'" stroke="'+cor+'" stroke-width="'+larg+'"/>'}
-  (d.janelas||[]).forEach(function(v){o+=vao(v,'#9cc3ff',0.12*s)});
-  (d.portas||[]).forEach(function(v){o+=vao(v,'#faf9f6',0.14*s);var a=v.inicio*s,wd=v.largura*s,st='stroke="#9a9a9a" stroke-width="2" fill="none"';
+  (d.janelas||[]).forEach(function(v){if(!v.interior)o+=vao(v,'#9cc3ff',0.12*s)});
+  (d.portas||[]).forEach(function(v){if(v.interior){if(v.x1!=null)o+='<line x1="'+v.x1*s+'" y1="'+v.y1*s+'" x2="'+v.x2*s+'" y2="'+v.y2*s+'" stroke="#faf9f6" stroke-width="'+0.14*s+'"/>';return}o+=vao(v,'#faf9f6',0.14*s);if(v.abre==='correr'||v.abre==='vao'||v.abre==='fora'||v.largura>1.25)return;var a=v.inicio*s,wd=v.largura*s,st='stroke="#9a9a9a" stroke-width="2" fill="none"';
    if(v.parede==='cima')o+='<path d="M'+a+',0 L'+a+','+wd+' A'+wd+','+wd+' 0 0 0 '+(a+wd)+',0" '+st+'/>';
    else if(v.parede==='baixo')o+='<path d="M'+a+','+Cc*s+' L'+a+','+(Cc*s-wd)+' A'+wd+','+wd+' 0 0 1 '+(a+wd)+','+Cc*s+'" '+st+'/>';
    else if(v.parede==='esq')o+='<path d="M0,'+a+' L'+wd+','+a+' A'+wd+','+wd+' 0 0 1 0,'+(a+wd)+'" '+st+'/>';

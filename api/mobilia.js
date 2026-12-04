@@ -20,17 +20,18 @@ Responde APENAS com JSON:
   "caixa": [x0,y0,x1,y1] retângulo que contém TODA a planta desse piso, com folga, em milésimos da largura (x) e da altura (y) da imagem (0 a 1000),
   "piso": "nome do piso se estiver escrito (ex.: Piso 1, R/C) ou null",
   "escala": "escala escrita na folha, ex. 1:50, ou null",
-  "area_m2": área desse piso se estiver escrita, ou null}]}
+  "area_m2": área desse piso se estiver escrita, ou null,
+  "legenda": [x0,y0,x1,y1] retângulo da legenda dos símbolos (tomadas, TV, rede, iluminação…) se existir na folha, ou null}]}
 Se uma imagem não tiver nenhuma planta de piso, não a incluas. Se nenhuma tiver, devolve {"zonas":[]}.`;
 
 const promptPlanta = (meta, notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal. Vais ler a planta de um piso de uma casa com o máximo cuidado, como se fosses tu a medir a obra.
 
 IMAGENS
 - A 1.ª imagem é a planta inteira com uma grelha de coordenadas por cima: x de 0 a ${meta.W} para a direita, y de 0 a ${meta.H} para baixo. Linhas finas a cada 25 unidades, mais escuras e numeradas a cada 100.
-- As outras imagens são ampliações de partes da mesma planta, com a MESMA grelha e os MESMOS números. Usa-as para ler textos, cotas e símbolos pequenos e para acertar posições. Todas as coordenadas que deres são nesta grelha.
+- As imagens seguintes são ampliações de partes da mesma planta, com a MESMA grelha e os MESMOS números. Usa-as para ler textos, cotas e símbolos pequenos e para acertar posições. Todas as coordenadas que deres são nesta grelha.${meta.legenda ? '\n- A ÚLTIMA imagem é a legenda da folha (sem grelha): usa-a para saber exatamente o que é cada símbolo e cada código (ex.: TV, Rede, tomada baixa, tomada existente).' : ''}
 ${meta.escala ? '- Escala indicada na folha: ' + meta.escala + '.' : ''}${meta.piso ? '\n- Piso: ' + meta.piso + '.' : ''}
 
-O QUE TENS DE IDENTIFICAR (percorre a planta divisão a divisão)
+O QUE TENS DE IDENTIFICAR (percorre a planta divisão a divisão e inclui TODAS as divisões do piso, mesmo as pequenas)
 1. Paredes: traço grosso, a cinzento ou preenchido. O contorno de cada divisão é a FACE INTERIOR das paredes que a fecham.
 2. Divisões: o nome escrito, se existir. Se não houver nomes, deduz pelo que está desenhado: cozinha (bancadas, placa, frigorífico, forno), I.S./WC (sanita, lavatório, duche, banheira), quarto (cama ou roupeiro, espaço fechado com porta), sala (maior espaço social, lareira, sofá), hall/corredor (espaço de passagem com portas para outras divisões), lavandaria (máquinas), escada.
    Cozinha aberta para a sala sem parede entre elas = uma só divisão "sala_cozinha".
@@ -247,7 +248,7 @@ module.exports = async (req, res) => {
   try {
     if (fase === 'zonas') {
       const out = await pergunta(rapido, blocks, promptZonas(L.length), 0, 2000);
-      const z = (Array.isArray(out.zonas) ? out.zonas : []).slice(0, 6).map(o => { const c = (Array.isArray(o.caixa) ? o.caixa : []).map(num); if (c.length !== 4 || c.some(v => !isFinite(v))) return null; return { img: Math.max(0, Math.min(L.length - 1, parseInt(o.img) || 0)), caixa: [Math.min(c[0], c[2]), Math.min(c[1], c[3]), Math.max(c[0], c[2]), Math.max(c[1], c[3])].map(v => Math.max(0, Math.min(1000, v))), piso: o.piso ? String(o.piso).slice(0, 30) : null, escala: o.escala ? String(o.escala).slice(0, 12) : null, area: num(o.area_m2) || null }; }).filter(o => o && o.caixa[2] - o.caixa[0] > 40 && o.caixa[3] - o.caixa[1] > 40);
+      const z = (Array.isArray(out.zonas) ? out.zonas : []).slice(0, 6).map(o => { const c = (Array.isArray(o.caixa) ? o.caixa : []).map(num); if (c.length !== 4 || c.some(v => !isFinite(v))) return null; return { img: Math.max(0, Math.min(L.length - 1, parseInt(o.img) || 0)), caixa: [Math.min(c[0], c[2]), Math.min(c[1], c[3]), Math.max(c[0], c[2]), Math.max(c[1], c[3])].map(v => Math.max(0, Math.min(1000, v))), legenda: Array.isArray(o.legenda) && o.legenda.length === 4 && o.legenda.every(v => isFinite(num(v))) ? o.legenda.map(num) : null, piso: o.piso ? String(o.piso).slice(0, 30) : null, escala: o.escala ? String(o.escala).slice(0, 12) : null, area: num(o.area_m2) || null }; }).filter(o => o && o.caixa[2] - o.caixa[0] > 40 && o.caixa[3] - o.caixa[1] > 40);
       return res.status(200).json({ zonas: z });
     }
     if (fase === 'estilo') {
@@ -260,7 +261,7 @@ module.exports = async (req, res) => {
     }
     if (fase === 'planta') {
       const mt = meta && typeof meta === 'object' ? meta : {};
-      const M = { W: Math.round(num(mt.W) || 1000), H: Math.round(num(mt.H) || 1000), escala: mt.escala ? String(mt.escala).slice(0, 12) : null, piso: mt.piso ? String(mt.piso).slice(0, 30) : null, mpu: num(mt.mpu), area: num(mt.area) };
+      const M = { legenda: !!mt.legenda, W: Math.round(num(mt.W) || 1000), H: Math.round(num(mt.H) || 1000), escala: mt.escala ? String(mt.escala).slice(0, 12) : null, piso: mt.piso ? String(mt.piso).slice(0, 30) : null, mpu: num(mt.mpu), area: num(mt.area) };
       const out = await pergunta(forte, blocks, promptPlanta(M, nt), 6000, 24000);
       if (out.erro) return res.status(200).json(out);
       const r = converte(out, M);
