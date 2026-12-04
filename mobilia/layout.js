@@ -19,7 +19,12 @@
     estante:       { nome: 'Estante', curto: 'Estante', w: 0.8, d: 0.35, preco: 229, cor: '#c9a57a', alto: true },
     aparador:      { nome: 'Aparador', curto: 'Aparador', w: 1.5, d: 0.4, preco: 399, cor: '#b98a5e' },
     varanda:       { nome: 'Conjunto de varanda', curto: 'Mesa', w: 0.7, d: 0.7, preco: 149, cor: '#d8b98f' },
-    cadeira_ext:   { nome: 'Cadeira de exterior (incluída)', curto: '', w: 0.45, d: 0.5, preco: 0, cor: '#d8b98f', parte: true }
+    cadeira_ext:   { nome: 'Cadeira de exterior (incluída)', curto: '', w: 0.45, d: 0.5, preco: 0, cor: '#d8b98f', parte: true },
+    mesa_apoio:    { nome: 'Mesa de apoio', curto: '', w: 0.4, d: 0.4, preco: 99, cor: '#cfc7ba', redonda: true },
+    candeeiro:     { nome: 'Candeeiro de pé', curto: '', w: 0.32, d: 0.32, preco: 89, cor: '#efe8da', redonda: true },
+    puff:          { nome: 'Puff', curto: 'Puff', w: 0.55, d: 0.55, preco: 99, cor: '#e3d9c5' },
+    banco_bar:     { nome: 'Banco alto', curto: '', w: 0.45, d: 0.5, preco: 109, cor: '#b49a7c' },
+    sofa_canto:    { nome: 'Sofá de canto', curto: 'Sofá', w: 2.8, d: 1.6, preco: 899, cor: '#d9cbb8' }
   };
   var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto de solteiro'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda / terraço'], ['outro', 'Outro']];
   var EPS = 0.02, cur = {}, OPT = null;
@@ -177,6 +182,23 @@
         return !!poe(P, 'cadeirao', r, hor ? (sg > 0 ? 270 : 90) : (sg > 0 ? 0 : 180));
       });
     }
+    // mesa de apoio num topo do sofá e candeeiro de pé no outro
+    var topos = [1, -1], feitos = [];
+    topos.forEach(function (sg) {
+      var id = feitos.indexOf('mesa_apoio') < 0 ? 'mesa_apoio' : 'candeeiro';
+      tenta(id, function () {
+        var A = D(id), r = hor ? { x: sg > 0 ? sr.x + sr.w + 0.04 : sr.x - 0.04 - A.w, y: c.y - A.d / 2 - dir[1] * (S.d / 2 - A.d / 2 - 0.05), w: A.w, h: A.d }
+          : { x: c.x - A.w / 2 - dir[0] * (S.d / 2 - A.w / 2 - 0.05), y: sg > 0 ? sr.y + sr.h + 0.04 : sr.y - 0.04 - A.d, w: A.w, h: A.d };
+        var it = poe(P, id, r, rotOf(s)); if (it) feitos.push(id); return it;
+      }, true);
+    });
+    // puff em frente ao cadeirão, do outro lado da mesa (salas com espaço)
+    if (mesa && P.its.some(function (q) { return q.id === 'cadeirao'; }) && Z.L * Z.C >= 18) tenta('puff', function () {
+      var cad = P.its.filter(function (q) { return q.id === 'cadeirao'; })[0], K = D('puff'), mc3 = cen(mesa), cc = cen(cad), r;
+      if (hor) { var sx = cc.x > mc3.x ? -1 : 1, off = (mesa.w / 2) + 0.3 + K.w / 2; r = { x: mc3.x + sx * off - K.w / 2, y: mc3.y - K.d / 2, w: K.w, h: K.d }; }
+      else { var sy2 = cc.y > mc3.y ? -1 : 1, off2 = (mesa.h / 2) + 0.3 + K.d / 2; r = { x: mc3.x - K.w / 2, y: mc3.y + sy2 * off2 - K.d / 2, w: K.w, h: K.d }; }
+      return poe(P, 'puff', r, 0);
+    }, true);
     // estante numa parede lateral livre
     tenta('estante', function () { return naParede(P, 'estante', { pass: 0.6, score: longeDe([sofa]) }); });
     return true;
@@ -321,7 +343,7 @@
         var Lw = wallLen(Z, p);
         [0.15, Lw - C.w - 0.15].forEach(function (a) { var r = onWall(Z, p, a, C.w, C.d); if (cabe(P, r) && (!best)) best = { r: r, p: p }; });
       });
-      if (best) poe(P, 'cadeirao', best.r, rotOf(best.p));
+      if (best) { var cz = poe(P, 'cadeirao', best.r, rotOf(best.p)); if (cz) tenta('candeeiro', function () { var A = D('candeeiro'); var cands = [onWall(Z, best.p, Math.max(0, (best.p === 'cima' || best.p === 'baixo' ? cz.x : cz.y) - A.w - 0.05), A.w, A.d), onWall(Z, best.p, (best.p === 'cima' || best.p === 'baixo' ? cz.x + cz.w : cz.y + cz.h) + 0.05, A.w, A.d)]; for (var i = 0; i < 2; i++) { var it = poe(P, 'candeeiro', cands[i], rotOf(best.p)); if (it) return it; } return null; }, true); }
     }
     if (Z.L * Z.C >= 12) tenta('aparador', function () { return naParede(P, 'aparador', { pass: 0.5 }); }, true);
   }
