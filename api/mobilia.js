@@ -261,7 +261,7 @@ module.exports = async (req, res) => {
     if (fase === 'planta') {
       const mt = meta && typeof meta === 'object' ? meta : {};
       const M = { W: Math.round(num(mt.W) || 1000), H: Math.round(num(mt.H) || 1000), escala: mt.escala ? String(mt.escala).slice(0, 12) : null, piso: mt.piso ? String(mt.piso).slice(0, 30) : null, mpu: num(mt.mpu), area: num(mt.area) };
-      const out = await pergunta(forte, blocks, promptPlanta(M, nt), 10000, 32000);
+      const out = await pergunta(forte, blocks, promptPlanta(M, nt), 6000, 24000);
       if (out.erro) return res.status(200).json(out);
       const r = converte(out, M);
       r.divisoes.forEach(d => { if (M.piso) d.piso = M.piso; });

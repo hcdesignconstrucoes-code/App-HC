@@ -442,8 +442,9 @@ details.room>summary b{font-size:21px}details.room>summary .rs{font-family:Fraun
    try{var r0=await fetch('/api/mobilia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fase:'zonas',imagens:fontes.map(function(f){return f.ov.split(',')[1]})})});var j0=await r0.json().catch(function(){return {}});if(r0.ok&&j0.zonas)zonas=j0.zonas}catch(e){}
    if(!zonas.length)zonas=fontes.map(function(f,i){return {img:i,caixa:[0,0,1000,1000]}});
    zonas=zonas.slice(0,4);
-   $('busyT').textContent='A ler '+(zonas.length>1?'as plantas':'a planta')+' em detalhe: paredes, janelas, portas, tomadas, TV e rede… pode demorar 1 a 2 minutos.';
+   var t0=Date.now(),msg='A ler '+(zonas.length>1?'as '+zonas.length+' plantas':'a planta')+' em detalhe: paredes, janelas, portas, tomadas, TV e rede. Demora 1 a 3 minutos — não feche a página.',tick=setInterval(function(){var s=Math.round((Date.now()-t0)/1000);$('busyT').textContent=msg+' ('+(s>=60?Math.floor(s/60)+' min ':'')+(s%60)+' s)'},1000);$('busyT').textContent=msg;
    var res=await Promise.all(zonas.map(function(z){return lerZona(fontes[z.img]||fontes[0],z,notas).catch(function(e){return {erro:e.message}})}));
+   clearInterval(tick);
    var ok=res.filter(function(x){return x&&x.divisoes&&x.divisoes.length});
    if(!ok.length){var e1=res.filter(function(x){return x&&x.erro})[0];throw new Error(e1?e1.erro:'Não encontrei divisões nesta planta. Experimente outra imagem ou indique as divisões à mão.')}
    var varios=ok.length>1;divs=[];ok.forEach(function(x,zi){x.divisoes.forEach(function(d){if(varios&&d.piso)d.nome=d.nome+' · '+d.piso;var n=norm(d);n.zona=zi;if(x.escala==='estimativa')n.calib=zi;divs.push(n)})});
