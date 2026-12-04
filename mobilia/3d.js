@@ -439,10 +439,11 @@
     movel(g, W, D, H, m, { frente: fr, leg: 0.12, puxador: 'barra' });
   };
   MOV.roupeiro = function (g, W, D, H, m) {
-    var c = m.cor || '#e9dcc6', aberto = /aberto|modular/i.test(m.nome || '');
+    if (m.frente) { movel(g, W, D, H, m, { frente: m.frente, leg: 0.08, puxador: 'barra' }); return; }
+    var c = m.cor || '#e9dcc6', aberto = m.aberto || /aberto|modular/i.test(m.nome || '');
     if (aberto) {
       [-1, 1].forEach(function (s) { caixa(g, 0.03, H, D, c, s * (W / 2 - 0.015), 0); }); caixa(g, W, 0.03, D, c, 0, H - 0.03); caixa(g, W, 0.03, D, c, 0, 0.2);
-      cil(g, 0.012, W - 0.06, '#9a9c9e', 0, H - 0.25, 0, { m: 0.8, r: 0.3 }).rotation.z = Math.PI / 2;
+      var br0 = cil(g, 0.012, W - 0.06, '#9a9c9e', 0, 0, 0, { m: 0.8, r: 0.3 }); br0.rotation.z = Math.PI / 2; br0.position.set(0, H - 0.25, 0);
       var cores = ['#d9cbb4', '#7a8b9c', '#efe9df', '#3e3e3e', '#a35d4a', '#c8b48f'], n = Math.floor((W - 0.1) / 0.09);
       for (var i = 0; i < n; i++) caixa(g, 0.05, 0.75 + (i % 3) * 0.12, D * 0.75, cores[i % cores.length], -W / 2 + 0.08 + i * 0.09, H - 1.0 - (i % 3) * 0.12);
       return;
