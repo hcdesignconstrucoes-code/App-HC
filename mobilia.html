@@ -449,7 +449,8 @@ details.room>summary b{font-size:21px}details.room>summary .rs{font-family:Fraun
    if(!ok.length){var e1=res.filter(function(x){return x&&x.erro})[0];throw new Error(e1?e1.erro:'Não encontrei divisões nesta planta. Experimente outra imagem ou indique as divisões à mão.')}
    var varios=ok.length>1;divs=[];ok.forEach(function(x,zi){x.divisoes.forEach(function(d){if(varios&&d.piso)d.nome=d.nome+' · '+d.piso;var n=norm(d);n.zona=zi;if(x.escala==='estimativa')n.calib=zi;divs.push(n)})});
    $('busyT').textContent='A ver o estilo nas fotos…';await pEst;
-   casa='';$('casaTxt').textContent='Encontrámos '+divs.length+' divisões. Confirme as medidas interiores, em metros.'+(ESTILO&&ESTILO.estilo?' Estilo: '+ESTILO.estilo+'.':'');
+   var falh=res.map(function(x,i){return x&&x.divisoes&&x.divisoes.length?null:(zonas[i].piso||'Planta '+(i+1))+(x&&x.erro?' ('+x.erro+')':'')}).filter(Boolean);
+   casa='';$('casaTxt').textContent=(divs.length===1?'Encontrámos 1 divisão.':'Encontrámos '+divs.length+' divisões.')+' Confirme as medidas interiores, em metros.'+(ESTILO&&ESTILO.estilo?' Estilo: '+ESTILO.estilo+'.':'')+(falh.length?' Atenção: não consegui ler '+falh.join('; ')+'. Volte atrás e tente outra vez, ou adicione as divisões em falta.':'');
    rDivs();show(2)}
   catch(e){fail('err1',e.message||'Erro')}finally{$('busy').classList.remove('on');podeAnalisar()}};
 
