@@ -242,7 +242,7 @@
       if (pe === 'cilindro') elip(g, W * 0.6, D * 0.6, ph, vb ? mat(b, { r: 0.04, op: 0.55, m: 0.1 }) : b, 0, 0, 0, mb);
       else if (pe === 'cogumelo') { cil(g, mr * 0.16, ph, b, 0, 0, 0, mb, 32, mr * 0.16); elip(g, mr * 0.55, mr * 0.55, 0.04, b, 0, 0, 0, mb); }
       else if (pe === 'cruz') { [0, 1].forEach(function (k) { var cx2 = caixa(g, W * 0.7, ph, 0.04, b, 0, 0, 0, mb); cx2.rotation.y = k * Math.PI / 2; }); }
-      else if (pe === 'pernas') pernas(g, W * 0.75, D * 0.75, ph, b, 0.02, 0.05, mb);
+      else if (pe === 'pernas') pernas(g, W * 0.75, D * 0.75, ph, b, Math.min(0.02, mr * 0.035), mr * 0.08, mb);
       else { var cn = cil(g, mr * 0.22, ph, b, 0, 0, 0, mb, 40, mr * 0.32); cn.scale.set(W / mr, 1, D / mr); }
       return;
     }
@@ -537,11 +537,12 @@
   MOV.varanda = function (g, W, D, H, m, it) {
     var c = m.cor || '#a87a4f', red = (it && it.redonda) || /Ø|redond/i.test(m.nome || ''), top = 0.03;
     if (red) { elip(g, W, D, top, c, 0, H - top, 0); cil(g, 0.025, H - top, tom(c, 0.75), 0, 0, 0, null, 12); elip(g, W * 0.5, D * 0.5, 0.02, tom(c, 0.75), 0, 0, 0); }
-    else { caixa(g, W, top, D, c, 0, H - top, 0); pernas(g, W, D, H - top, tom(c, 0.75), 0.015, 0.03); }
+    else { caixa(g, W, top, D, c, 0, H - top, 0, m.basecor ? { r: 0.6, tex: 'madeira' } : null); pernas(g, W, D, H - top, m.basecor || tom(c, 0.75), 0.015, 0.03, m.basecor ? { r: 0.35, m: 0.6 } : null); }
   };
   MOV.puff = function (g, W, D, H, m) {
-    var c = m.cor || '#cdbfa8', f = m.forma || 'quadrado';
-    if (f === 'redondo' || f === 'oval') { elip(g, W, D, H - 0.02, c, 0, 0.02, 0, { r: 0.95 }); if (/bandeja/i.test(m.nome || '')) elip(g, W * 0.92, D * 0.92, 0.02, '#c8a77e', 0, H - 0.02, 0); }
+    var c = m.cor || '#cdbfa8', f = m.forma || 'quadrado', ph = m.pesH ? m.pesH / 100 : 0;
+    if (ph) { pernas(g, W * 0.75, D * 0.75, ph, corPes(m, '#5a3f2c'), 0.018, 0.02, { r: 0.6, tex: 'madeira' }); var gp = new T.Group(); gp.position.y = ph; g.add(gp); MOV.puff(gp, W, D, H - ph, Object.assign({}, m, { pesH: 0 })); return; }
+    if (f === 'redondo' || f === 'oval') { elip(g, W, D, H - 0.02, c, 0, 0.02, 0, { r: 0.95, tex: CTX.tec }); if (/bandeja/i.test(m.nome || '')) elip(g, W * 0.92, D * 0.92, 0.02, '#c8a77e', 0, H - 0.02, 0); }
     else almofada(g, W, H, D, c, 0, 0, 0, 0.06);
   };
   MOV.candeeiro = function (g, W, D, H, m) {
