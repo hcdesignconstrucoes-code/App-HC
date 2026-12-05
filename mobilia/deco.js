@@ -347,3 +347,61 @@
     return '<div class="pal">' + sw.map(function (q) { return '<div class="sw"><i style="background:' + q[0] + '"></i><b>' + esc(q[1]) + '</b><span>' + esc(q[2]) + '</span></div>'; }).join('') + '</div>';
   };
 })(window);
+
+// ---------- símbolos de arquiteto para os móveis (planta 2D) ----------
+(function (G) {
+  var M = G.MOB; if (!M) return;
+  var K = '#4a4338', SW = 1.6;
+  function R(x, y, w, h, f, o) { o = o || {}; return '<rect x="' + x + '" y="' + y + '" width="' + Math.max(0, w) + '" height="' + Math.max(0, h) + '" rx="' + (o.rx || 0) + '" fill="' + (f || 'none') + '" stroke="' + (o.st || K) + '" stroke-width="' + (o.sw || SW) + '"' + (o.da ? ' stroke-dasharray="' + o.da + '"' : '') + (o.op ? ' fill-opacity="' + o.op + '"' : '') + '/>'; }
+  function Ln(x1, y1, x2, y2, o) { o = o || {}; return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (o.st || K) + '" stroke-width="' + (o.sw || 1.2) + '"' + (o.da ? ' stroke-dasharray="' + o.da + '"' : '') + '/>'; }
+  function Ci(x, y, r, f, o) { o = o || {}; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (f || 'none') + '" stroke="' + (o.st || K) + '" stroke-width="' + (o.sw || SW) + '"/>'; }
+  function El(x, y, rx, ry, f) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '" stroke="' + K + '" stroke-width="' + SW + '"/>'; }
+  function claro(h, k) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return h; var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.round(r + (255 - r) * k); g = Math.round(g + (255 - g) * k); b = Math.round(b + (255 - b) * k); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+  // desenha no referencial local: largura W (x), profundidade D (y), costas em y=-D/2, frente em y=+D/2
+  function local(id, W, D, s, cor, it) {
+    var x0 = -W / 2, y0 = -D / 2, o = '', c = cor || '#ddd', cl = claro(c, 0.25), u = s / 100; // u = 1 cm
+    switch (id) {
+      case 'sofa': case 'sofa_canto': {
+        var bk = Math.min(D * 0.24, 20 * u), ar = Math.min(W * 0.09, 16 * u);
+        o += R(x0, y0, W, D, c, { rx: 8 * u });
+        o += R(x0 + ar, y0 + bk, W - 2 * ar, D - bk, cl, { rx: 5 * u });
+        var n = W > 230 * u ? 3 : 2, cw = (W - 2 * ar) / n; for (var i = 1; i < n; i++) o += Ln(x0 + ar + i * cw, y0 + bk + 3 * u, x0 + ar + i * cw, y0 + D - 3 * u);
+        if (id === 'sofa_canto' && D > 120 * u) o += R(x0 + ar, y0 + bk, 80 * u, D - bk, claro(c, 0.15), { rx: 5 * u });
+        return o; }
+      case 'cadeirao': { var bk2 = D * 0.25, ar2 = W * 0.17; o += R(x0, y0, W, D, c, { rx: 10 * u }); o += R(x0 + ar2, y0 + bk2, W - 2 * ar2, D - bk2 - 2 * u, cl, { rx: 6 * u }); return o; }
+      case 'puff': return R(x0, y0, W, D, c, { rx: Math.min(W, D) * 0.3 }) + Ci(0, 0, 1.6 * u, K, { sw: 0 });
+      case 'cadeira': case 'cadeira_ext': return R(x0 + 2 * u, y0 + 6 * u, W - 4 * u, D - 6 * u, cl, { rx: 6 * u }) + R(x0, y0, W, 7 * u, c, { rx: 3 * u });
+      case 'cadeira_escritorio': { var rr = Math.min(W, D) / 2; var st = ''; for (var k = 0; k < 5; k++) { var a = k * 1.2566 + 0.3; st += Ln(0, 0, Math.cos(a) * rr, Math.sin(a) * rr, { sw: 1.5 }); } return st + Ci(0, 2 * u, rr * 0.62, cl) + '<path d="M' + (-rr * 0.7) + ',' + (-rr * 0.35) + ' Q0,' + (-rr * 1.05) + ' ' + (rr * 0.7) + ',' + (-rr * 0.35) + '" fill="none" stroke="' + K + '" stroke-width="' + 5 * u + '" stroke-linecap="round"/>'; }
+      case 'mesa': case 'mesa_apoio': case 'mesa_jantar': case 'varanda': {
+        var red = it && it.redonda, ins = Math.min(W, D) * 0.07;
+        if (red) return El(0, 0, W / 2, D / 2, c) + '<ellipse cx="0" cy="0" rx="' + (W / 2 - ins) + '" ry="' + (D / 2 - ins) + '" fill="none" stroke="' + K + '" stroke-width="0.8" stroke-opacity=".5"/>';
+        return R(x0, y0, W, D, c, { rx: 3 * u }) + R(x0 + ins, y0 + ins, W - 2 * ins, D - 2 * ins, 'none', { sw: 0.8, st: 'rgba(0,0,0,.35)', rx: 2 * u }); }
+      case 'cama': case 'cama_solteiro': {
+        var hb = 8 * u, pw = (W - 16 * u) / (id === 'cama' ? 2 : 1), ph = 30 * u, fold = y0 + hb + ph + 22 * u;
+        o += R(x0, y0, W, D, '#f6f3ee', { rx: 4 * u });
+        o += R(x0, y0, W, hb, c, { rx: 3 * u });
+        for (var p = 0; p < (id === 'cama' ? 2 : 1); p++) o += R(x0 + 6 * u + p * (pw + 4 * u), y0 + hb + 6 * u, pw - (id === 'cama' ? 2 * u : 0), ph, '#ffffff', { rx: 7 * u, sw: 1.2 });
+        o += R(x0 + 1 * u, fold, W - 2 * u, y0 + D - fold - 1 * u, cl, { rx: 3 * u, sw: 1.2 });
+        o += '<path d="M' + (x0 + W - 2 * u) + ',' + fold + ' L' + (x0 + W - 32 * u) + ',' + fold + ' L' + (x0 + W - 2 * u) + ',' + (fold + 30 * u) + 'Z" fill="#fff" stroke="' + K + '" stroke-width="1"/>';
+        return o; }
+      case 'cabeceira': return R(x0, y0, W, D, c, { rx: 2 * u }) + Ln(x0 + 3 * u, y0 + D - 6 * u, x0 + W - 3 * u, y0 + D - 6 * u, { sw: 1 });
+      case 'roupeiro': { o += R(x0, y0, W, D, c, { rx: 1 }); o += Ln(x0 + 4 * u, 0, x0 + W - 4 * u, 0, { da: (6 * u) + ' ' + (4 * u) }); var nd = Math.max(2, Math.round(W / (50 * u))); for (var q = 1; q < nd; q++) o += Ln(x0 + q * W / nd, y0 + D - 4 * u, x0 + q * W / nd, y0 + D, { sw: 1.4 }); o += Ln(x0, y0 + D - 4 * u, x0 + W, y0 + D - 4 * u, { sw: 1 }); return o; }
+      case 'comoda': case 'aparador': case 'sapateira': case 'consola': case 'secretaria': case 'movel_tv': {
+        o += R(x0, y0, W, D, c, { rx: 2 * u }); if (id !== 'secretaria' && id !== 'consola') { o += Ln(x0, y0 + D - 3 * u, x0 + W, y0 + D - 3 * u, { sw: 1 }); var nd2 = Math.max(2, Math.round(W / (45 * u))); for (var j = 1; j < nd2; j++) o += Ln(x0 + j * W / nd2, y0 + D - 3 * u, x0 + j * W / nd2, y0 + D, { sw: 1 }); }
+        if (id === 'movel_tv') o += R(-Math.min(W * 0.4, 70 * u), y0 + 4 * u, Math.min(W * 0.8, 140 * u), 4 * u, '#2b2b2b', { sw: 0 });
+        if (id === 'secretaria') o += R(x0 + W * 0.3, y0 + 4 * u, W * 0.4, 3 * u, '#2b2b2b', { sw: 0 });
+        return o; }
+      case 'estante': { o += R(x0, y0, W, D, c, { rx: 1 }); var nv = Math.max(2, Math.round(W / (35 * u))); for (var e = 1; e < nv; e++) o += Ln(x0 + e * W / nv, y0, x0 + e * W / nv, y0 + D, { sw: 1 }); return o; }
+      case 'tapete': { o += R(x0, y0, W, D, c, { rx: 2 * u, st: '#b9ad97', sw: 1.2, op: 0.85 }); o += R(x0 + 8 * u, y0 + 8 * u, W - 16 * u, D - 16 * u, 'none', { st: '#b9ad97', sw: 1, da: (4 * u) + ' ' + (3 * u) }); for (var f = x0 + 2 * u; f < x0 + W; f += 4 * u) { o += Ln(f, y0, f, y0 - 4 * u, { st: '#b9ad97', sw: 0.8 }); o += Ln(f, y0 + D, f, y0 + D + 4 * u, { st: '#b9ad97', sw: 0.8 }); } return o; }
+      case 'espelho': return R(x0, y0, W, D, '#dfe9ee', { st: '#7a8a92' }) + Ln(x0 + 3 * u, y0 + D / 2, x0 + W - 3 * u, y0 + D / 2, { st: '#ffffff', sw: 1.5 });
+      case 'banco': { o += R(x0, y0, W, D, c, { rx: 3 * u }); for (var b = 1; b < 6; b++) o += Ln(x0 + 3 * u, y0 + b * D / 6, x0 + W - 3 * u, y0 + b * D / 6, { sw: 0.7 }); return o; }
+      case 'banco_bar': return Ci(0, 0, Math.min(W, D) / 2, cl) + Ci(0, 0, Math.min(W, D) / 2 - 4 * u, 'none', { sw: 0.8 });
+      default: return R(x0, y0, W, D, c, { rx: 4 * u });
+    }
+  }
+  M.svgMovel = function (it, s, cor) {
+    var r = ((it.rot || 0) % 360 + 360) % 360, sw = r === 90 || r === 270, W = (sw ? it.h : it.w) * s, D = (sw ? it.w : it.h) * s, cx = (it.x + it.w / 2) * s, cy = (it.y + it.h / 2) * s;
+    if (it.id === 'candeeiro' && M.svgDeco) return M.svgDeco(it, s);
+    return '<g transform="translate(' + cx + ',' + cy + ') rotate(' + (r + 180) + ')">' + local(it.id, W, D, s, cor, it) + '</g>';
+  };
+})(window);
