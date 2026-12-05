@@ -2632,5 +2632,29 @@ function Root(){
 
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Root}/>`);
 </script>
+<!-- Botão "Instalar app" (Chrome/Edge no PC e Android; no iPhone mostra como fazer) -->
+<style>
+#instApp{position:fixed;left:16px;bottom:84px;z-index:9999;display:none;align-items:center;gap:8px;background:#0000DD;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:600 14px/1 Inter,system-ui,sans-serif;box-shadow:0 8px 22px rgba(0,0,221,.3);cursor:pointer}
+#instApp svg{width:18px;height:18px}#instApp .x{margin-left:6px;opacity:.7;font-size:16px;padding:0 2px}
+@media(min-width:900px){#instApp{bottom:20px}}
+#instIOS{position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;display:none;background:#fff;color:#111;border-radius:16px;padding:14px 16px;font:14px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+</style>
+<button id="instApp" type="button" aria-label="Instalar a app neste aparelho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>Instalar app<span class="x" id="instX" title="Esconder">×</span></button>
+<div id="instIOS">Para instalar no iPhone: carregue em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>. <button type="button" id="instIOSx" style="float:right;border:0;background:none;font-size:18px">×</button></div>
+<script>
+(function(){
+  var b=document.getElementById('instApp'),x=document.getElementById('instX'),io=document.getElementById('instIOS'),ev=null;
+  var inst=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  var esc=function(){try{return localStorage.getItem('instEsc')==='1'}catch(e){return false}};
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+  if(inst||esc())return;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.style.display='inline-flex'});
+  b.onclick=async function(e){if(e.target===x)return;if(!ev)return;ev.prompt();await ev.userChoice;ev=null;b.style.display='none'};
+  x.onclick=function(e){e.stopPropagation();b.style.display='none';try{localStorage.setItem('instEsc','1')}catch(_){}};
+  window.addEventListener('appinstalled',function(){b.style.display='none'});
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
+  if(ios){io.style.display='block';document.getElementById('instIOSx').onclick=function(){io.style.display='none';try{localStorage.setItem('instEsc','1')}catch(_){}}}
+})();
+</script>
 </body>
 </html>
