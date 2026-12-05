@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morada · A sua casa, mobilada à medida</title>
-<meta name="description" content="Envie a planta e fotos do estilo que gosta. A Morada escolhe e coloca a mobília em cada divisão, à escala, em 3D e com o preço final.">
+<meta name="description" content="Tire fotos de cada divisão e diga como quer a casa. A Morada desenha a planta, escolhe a mobília e a decoração, e dá o preço final.">
 <meta property="og:title" content="Morada · A sua casa, mobilada à medida">
 <meta property="og:image" content="/morada/icon-512.png">
 <link rel="manifest" href="/morada/manifest.json">
@@ -249,8 +249,8 @@ h1{font-size:44px;line-height:1.02}h1 em,.hero b em{color:var(--gold)}
 
  <section id="s0">
   <h1>A sua casa, <em>pensada</em> divisão a divisão.</h1>
-  <p class="lead">Envie a planta e fotos do estilo que gosta. Escolhemos e colocamos cada móvel à escala, mostramos em 3D e damos o preço final, com entrega e montagem.</p>
-  <button class="hero" id="irPlanta"><i><svg viewBox="0 0 24 24" fill="none" stroke="#EED474" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></i><div><b>Mobilar a minha casa com a planta</b><span>Envie a planta e fotos do estilo. Recebe a proposta com os móveis em cada divisão, em 3D e com preço final.</span><br><em>Começar →</em></div></button>
+  <p class="lead">Tire fotos de cada divisão e diga-nos como quer a casa. A nossa designer desenha a planta, escolhe a mobília e a decoração, e dá o preço final, com entrega e montagem. Não precisa de planta.</p>
+  <button class="hero" id="irPlanta"><i><svg viewBox="0 0 24 24" fill="none" stroke="#EED474" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></i><div><b>Decorar a minha casa</b><span>Basta fotos das divisões (ou a planta, se tiver). Recebe a planta 2D com mobília e decoração, o preço final e o PDF.</span><br><em>Começar →</em></div></button>
   <div class="cathead"><h2>Catálogo</h2><input id="busca" type="search" placeholder="Procurar (ex.: sofá bouclé, mesa redonda)" aria-label="Procurar no catálogo"></div>
   <div class="chips" id="chips"></div>
   <div class="note" id="nRes" style="margin:0 2px 8px"></div>
@@ -677,6 +677,34 @@ h1{font-size:44px;line-height:1.02}h1 em,.hero b em{color:var(--gold)}
    var row={nome:v('nome'),telefone:v('tel'),email:v('email'),morada:v('loc').slice(0,300),tipo:fav?'Mobília (catálogo)':'Mobília (proposta automática)',descricao:desc.slice(0,5000),medidas:plans.map(function(p){return p.d.nome+': '+m2(p.d.largura)+' × '+m2(p.d.comprimento)+' m'}).join('\n').slice(0,3000),materiais:L.map(function(x){return x.qt+'× '+x.nome}).join('; ').slice(0,3000),inicio:'',orcamento_aprox:eur(c.tot),fotos:paths,consentimento:true};
    var q=await sb.from('pedidos').insert(row);if(q.error)throw q.error;show(5)}
   catch(e){fail('err4','Não foi possível enviar. Tente de novo ou contacte-nos: +351 938 584 134.')}finally{b.disabled=false;b.textContent='Enviar pedido'}};
+})();
+</script>
+<style>
+#instApp{position:fixed;left:16px;bottom:104px;z-index:9999;display:none;align-items:center;gap:8px;background:#1f3a32;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 14px/1 Manrope,system-ui,sans-serif;box-shadow:0 10px 26px rgba(31,58,50,.35);cursor:pointer}
+#instApp svg{width:18px;height:18px}#instApp .x{margin-left:6px;opacity:.7;font-size:16px;padding:0 2px}
+@media(min-width:900px){#instApp{bottom:20px}}
+#instIOS{position:fixed;left:12px;right:12px;bottom:104px;z-index:9999;display:none;background:#fff;color:#111;border-radius:16px;padding:14px 16px;font:14px/1.45 Manrope,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+</style>
+<button id="instApp" type="button" aria-label="Instalar a app neste aparelho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>Instalar a Morada<span class="x" id="instX" title="Esconder">×</span></button>
+<div id="instIOS">Para instalar no iPhone: carregue em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>. <button type="button" id="instIOSx" style="float:right;border:0;background:none;font-size:18px">×</button></div>
+<script>
+(function(){
+  var b=document.getElementById('instApp'),x=document.getElementById('instX'),io=document.getElementById('instIOS'),ev=null;
+  var inst=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  var esc=function(){try{return localStorage.getItem('instEscM')==='1'}catch(e){return false}};
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+  if(inst||esc())return;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.style.display='inline-flex'});
+  // mesmo sem o aviso do navegador, o botão aparece e explica como instalar
+  setTimeout(function(){if(!/iphone|ipad|ipod/i.test(navigator.userAgent))b.style.display='inline-flex'},1500);
+  b.onclick=async function(e){if(e.target===x)return;
+    if(ev){ev.prompt();await ev.userChoice;ev=null;b.style.display='none';return}
+    var ua=navigator.userAgent,t=/Edg\//.test(ua)?'No Edge: carregue nos três pontos (⋯) em cima à direita → Aplicações → Instalar este site como uma aplicação.':/Chrome\//.test(ua)?'No Chrome: carregue no ícone de instalar na barra de endereço (ecrã com seta), ou nos três pontos (⋮) → Transmitir, guardar e partilhar → Instalar página como app.':/Firefox\//.test(ua)?'O Firefox não instala apps. Abra este endereço no Edge ou no Chrome e carregue em Instalar a Morada.':'Abra este endereço no Edge ou no Chrome e carregue em Instalar a Morada.';
+    io.innerHTML=t+' <button type="button" id="instIOSx" style="float:right;border:0;background:none;font-size:18px">×</button>';io.style.display='block';document.getElementById('instIOSx').onclick=function(){io.style.display='none'}};
+  x.onclick=function(e){e.stopPropagation();b.style.display='none';try{localStorage.setItem('instEscM','1')}catch(_){}};
+  window.addEventListener('appinstalled',function(){b.style.display='none'});
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
+  if(ios){io.style.display='block';document.getElementById('instIOSx').onclick=function(){io.style.display='none';try{localStorage.setItem('instEscM','1')}catch(_){}}}
 })();
 </script>
 </body>
