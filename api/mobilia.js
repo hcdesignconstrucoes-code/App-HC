@@ -83,7 +83,13 @@ Identifica o estilo de decoração e o que deve orientar a escolha dos móveis. 
  "tecidos": palavras de: boucle, linho, algodao, veludo, chenille, pele, juta, la,
  "materiais": outras palavras úteis (ex.: carvalho, nogueira, rattan, vime, marmore, travertino, vidro, cimento, lacado),
  "formas": palavras de: curvas, retas, redondas, baixas, pernas_finas, macicas,
- "evitar": palavras de materiais ou estilos que não combinam}
+ "evitar": palavras de materiais ou estilos que não combinam,
+ "design": decisões de designer de interiores para toda a casa:
+   {"parede": "#rrggbb" cor base das paredes (tons suaves e quentes, nunca branco puro frio), "parede_nome": "nome comercial simples da cor",
+    "destaque": {"tipo": "papel" | "tinta" | "ripado" | "nenhum", "padrao": "liso" | "riscas" | "folhagem" | "tijolo" | "boiserie" | "cal" | "ripado", "cor": "#rrggbb", "nome": "descrição curta do acabamento"},
+    "plantas": até 3 de: oliveira, kentia, bonsai, ficus, monstera, pothos, strelitzia, sansevieria, cato, orquidea (as que combinam com o estilo),
+    "arte": "linha" | "abstrato" | "geometrico" | "botanico" | "paisagem" | "fotografia"}}
+Pensa como uma designer de interiores com muitos anos de experiência: regra 60/30/10 nas cores, uma única parede de destaque por divisão, materiais coerentes com o estilo, tons que funcionam com luz natural portuguesa.
 Se as fotos não mostrarem uma casa, devolve {"erro":"não parece uma casa"}.`;
 
 const promptAntigo = (notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal.
@@ -234,6 +240,16 @@ function converte(out, meta) {
   return { divisoes, escala: fonte, mpu, notas: out.notas || null };
 }
 
+const HEX = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : null;
+function limpaDesign(d) {
+  if (!d || typeof d !== 'object') return null;
+  const PL = ['oliveira', 'kentia', 'bonsai', 'ficus', 'monstera', 'pothos', 'strelitzia', 'sansevieria', 'cato', 'orquidea'], PD = ['liso', 'riscas', 'folhagem', 'tijolo', 'boiserie', 'cal', 'ripado'];
+  const de = d.destaque && typeof d.destaque === 'object' ? d.destaque : null;
+  return { parede: HEX(d.parede), parede_nome: String(d.parede_nome || '').slice(0, 40),
+    destaque: de && ['papel', 'tinta', 'ripado', 'nenhum'].includes(de.tipo) ? { tipo: de.tipo, padrao: PD.includes(de.padrao) ? de.padrao : (de.tipo === 'ripado' ? 'ripado' : 'liso'), cor: HEX(de.cor), nome: String(de.nome || '').slice(0, 80) } : null,
+    plantas: (Array.isArray(d.plantas) ? d.plantas : []).map(x => String(x).toLowerCase()).filter(x => PL.includes(x)).slice(0, 3),
+    arte: ['linha', 'abstrato', 'geometrico', 'botanico', 'paisagem', 'fotografia'].includes(d.arte) ? d.arte : null };
+}
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido' });
   const { imagens, notas, fase, meta } = req.body || {};
@@ -252,12 +268,12 @@ module.exports = async (req, res) => {
       return res.status(200).json({ zonas: z });
     }
     if (fase === 'estilo') {
-      const out = await pergunta(rapido, blocks.slice(0, 4), promptEstilo(), 0, 1500);
+      const out = await pergunta(rapido, blocks.slice(0, 4), promptEstilo(), 0, 2500);
       if (out.erro) return res.status(200).json(out);
       const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n || 10).map(x => String(x).toLowerCase().slice(0, 30));
       return res.status(200).json({ estilo: String(out.estilo || '').slice(0, 40), resumo: String(out.resumo || '').slice(0, 200), cores: (Array.isArray(out.cores) ? out.cores : []).filter(c => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6),
         madeira: ['clara', 'media', 'escura', 'nenhuma'].includes(out.madeira) ? out.madeira : null, metal: ['preto', 'dourado', 'inox', 'nenhum'].includes(out.metal) ? out.metal : null,
-        tecidos: arr(out.tecidos), materiais: arr(out.materiais), formas: arr(out.formas), evitar: arr(out.evitar) });
+        tecidos: arr(out.tecidos), materiais: arr(out.materiais), formas: arr(out.formas), evitar: arr(out.evitar), design: limpaDesign(out.design) });
     }
     if (fase === 'planta') {
       const mt = meta && typeof meta === 'object' ? meta : {};
