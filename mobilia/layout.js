@@ -32,12 +32,13 @@
     cadeira_escritorio: { nome: 'Cadeira de escritório', curto: '', w: 0.6, d: 0.6, preco: 119, cor: '#3a3a3a' }
   };
   var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['estudio', 'T0 / estúdio (tudo junto)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto de solteiro'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda / terraço'], ['outro', 'Outro']];
-  var EPS = 0.02, cur = {}, OPT = null;
+  var EPS = 0.02, cur = {}, OPT = null, SOFA_CAMA = false;
 
   // ---------- medidas do modelo em uso ----------
   function D(id) { return cur[id] || CAT[id]; }
   function cands(id, pequenos) {
     var L = OPT && OPT.modelos ? (OPT.modelos(id) || []) : [];
+    if (id === 'sofa' && SOFA_CAMA && OPT && OPT.sofaCama) { var sc = OPT.sofaCama() || []; if (sc.length) L = sc; }
     if (!L.length) return [null];
     if (pequenos) { var f = L[0]; L = L.slice(1).sort(function (a, b) { return a.w * a.d - b.w * b.d; }); L.unshift(f); }
     return L;
@@ -522,7 +523,7 @@
       if (A >= 24) mesaLivre(Pe, 'mesa_jantar', 'cadeira', true, Pe.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv' || q.id === 'mesa'; }));
       var tem = function (L, id) { return L.some(function (q) { return q.id === id; }); }, all = Pq.its.concat(Pe.its);
       var sc = (b ? 10 : 0) + (b && b.id === 'cama' ? 2 : 0) + (tem(all, 'sofa') || tem(all, 'sofa_canto') ? 8 : 0) + (tem(all, 'movel_tv') ? 2 : 0) + (tem(all, 'mesa') ? 1 : 0) + (tem(all, 'mesa_jantar') ? 1 : 0) + (tem(all, 'cadeirao') ? 0.5 : 0);
-      if (b && temVao(zq, b.parede, b.a - 0.1, (b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h) + 0.2, zq.janelas)) sc -= 6;
+      if (b && temVao(zq, b.parede, b.a - 0.1, (b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h) + 0.2, zq.janelas)) sc -= 20;
       var portaNaCama = troca ? pc >= cut : pc < cut; if (!portaNaCama) sc += 1.5;
       if (!melhor || sc > melhor.sc) melhor = { sc: sc, its: shift(Pq.its, zq).concat(shift(Pe.its, ze)) };
     }); });
@@ -534,9 +535,15 @@
       if (ordem) { fazEstar(); fazCama(); } else { fazCama(); fazEstar(); }
       var tem = function (id) { return Pt.its.some(function (q) { return q.id === id; }); };
       var sc = (b ? 10 : 0) + (b && b.id === 'cama' ? 2 : 0) + (tem('sofa') || tem('sofa_canto') ? 8 : 0) + (tem('movel_tv') ? 2 : 0) + (tem('mesa') ? 1 : 0) + (tem('cadeirao') ? 0.5 : 0);
-      if (b && temVao(Z, b.parede, b.a - 0.1, (b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h) + 0.2, Z.janelas)) sc -= 6;
+      if (b && temVao(Z, b.parede, b.a - 0.1, (b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h) + 0.2, Z.janelas)) sc -= 20;
       if (!melhor || sc > melhor.sc) melhor = { sc: sc, its: Pt.its.slice() };
     });
+    // variante sofá-cama (T0 pequeno): sala completa e o sofá abre em cama
+    (function () {
+      SOFA_CAMA = true; var Pt = novo(Z); if (!(temPonto(Z, ['tv']) && estarFoco(Pt))) estar(Pt); SOFA_CAMA = false;
+      var s1 = Pt.its.filter(function (q) { return q.id === 'sofa'; })[0];
+      if (s1 && OPT && OPT.sofaCama && (OPT.sofaCama() || []).length) { s1.sofaCama = true; var sc = 16 + (Pt.its.some(function (q) { return q.id === 'movel_tv'; }) ? 2 : 0) + (Pt.its.some(function (q) { return q.id === 'mesa'; }) ? 1 : 0); if (!melhor || sc > melhor.sc) melhor = { sc: sc, its: Pt.its.slice() }; }
+    })();
     // T0 pequeno: se não coube sofá, põe um sofá solto (a servir de divisória), virado para a TV ou para a janela
     if (melhor && !melhor.its.some(function (q) { return q.id === 'sofa' || q.id === 'sofa_canto'; })) {
       var Ps = novo(Z); Ps.its = melhor.its.slice();

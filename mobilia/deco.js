@@ -248,6 +248,7 @@
       notas.unshift('Paleta ' + S.nome + ' (regra 60/30/10): paredes em ' + S.parede[1].toLowerCase() + ', madeira e têxteis em tons naturais e apontamentos de cor nas almofadas, na arte e nos vasos.');
       serv.forEach(function (s) { out.push({ id: s.id, qtd: s.qtd, servico: true, deco: true, x: 0, y: 0, w: 0, h: 0, rot: 0 }); });
     }
+    if (moveis.some(function (q) { return q.sofaCama; })) notas.unshift('T0 pequeno: escolhemos um sofá-cama. De dia é sala, à noite abre em cama — assim nada fica encostado à janela e o espaço respira.');
     if (t === 'hall' && de('espelho').length) notas.push('Espelho na entrada: amplia o espaço e serve para a última olhadela antes de sair.');
     // tirar notas repetidas
     var vist = {}; notas = notas.filter(function (n) { if (vist[n]) return false; vist[n] = 1; return true; });

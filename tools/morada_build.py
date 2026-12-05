@@ -7,6 +7,7 @@ if os.path.exists(D): shutil.rmtree(D)
 os.makedirs(D + '/mobilia/img')
 def fix(s):
     s = s.replace("fetch('/api/", "fetch('" + API + "/api/")
+    s = s.replace("var API_M='/api/mobilia'", "var API_M='" + API + "/api/mobilia'")
     s = s.replace('/morada/manifest.json', '/manifest.json').replace('/morada/painel.webmanifest', '/painel.webmanifest')
     s = s.replace('/morada/icon-192.png', '/icon-192.png').replace('/morada/icon-512.png', '/icon-512.png')
     s = s.replace('href="/morada/painel"', 'href="/painel"').replace('href="/morada"', 'href="/"')

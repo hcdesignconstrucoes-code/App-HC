@@ -114,7 +114,15 @@ CONVENÇÃO (obrigatória, independente da ordem das fotos):
 - Parede "cima" = a parede com a JANELA PRINCIPAL (a maior). Se não houver janela, "cima" = a parede oposta à porta de entrada.
 - Vista de dentro, de costas para a parede "baixo" e a olhar para a "cima": "esq" à esquerda e "dir" à direita.
 - x vai da parede "esq" (x=0) até à "dir" (x=largura); y vai da parede "cima" (y=0) até à "baixo" (y=comprimento).
-- Se a divisão não for um retângulo simples (ex.: corredor de entrada, recanto da cozinha, coluna), usa o retângulo que a contém em "largura"×"comprimento" e marca em "fora" as zonas desse retângulo que NÃO pertencem à divisão.
+- Se a divisão não for um retângulo simples (ex.: corredor de entrada estreito, coluna, recanto), usa o retângulo que a contém em "largura"×"comprimento" e marca em "fora" as zonas desse retângulo que NÃO pertencem à divisão (paredes de outras divisões, casa de banho ao lado do corredor…).
+
+REGRAS DE COERÊNCIA (verifica antes de responder):
+- A cozinha (bancada + colunas) é um fixo ENCOSTADO a uma parede, com 60 cm de fundo. Nunca fica dentro de uma zona "fora" e nunca tem uma zona "fora" à frente dela (à frente da bancada é sempre espaço livre da divisão).
+- As zonas "fora" juntas não passam de 30% da área do retângulo; só existem se as fotos mostrarem claramente paredes a recortar a divisão.
+- A cozinha linear fica ao longo da parede onde a viste nas fotos; se numa foto a janela grande e a cozinha aparecem lado a lado na mesma vista, estão em paredes vizinhas (perpendiculares), não opostas.
+- Cada janela, porta, nicho e roupeiro que puseres tem de aparecer em pelo menos uma foto. Não inventes elementos.
+- A soma das larguras dos elementos numa parede não pode passar o comprimento dessa parede.
+- O corredor de entrada (se existir) tem pelo menos 0,9 m de largura e a porta de entrada fica no fundo dele.
 
 Responde APENAS com JSON:
 {"vistas": [{"foto": 1, "de_onde": "...", "aponta_para": "...", "ve": "..."}],
@@ -147,7 +155,11 @@ function limpaDivFoto(o, m) {
   const pontos = (Array.isArray(o.pontos) ? o.pontos : []).filter(q => q && ['tv', 'tomada', 'rede', 'radiador', 'ac', 'luz_parede'].includes(q.tipo)).map(q => ({ x: Math.max(0, Math.min(L, n(q.x))), y: Math.max(0, Math.min(C, n(q.y))), tipo: q.tipo })).slice(0, 20);
   const fixos = (Array.isArray(o.fixos) ? o.fixos : []).map(f => { const x0 = Math.max(0, Math.min(n(f.x0), n(f.x1))), y0 = Math.max(0, Math.min(n(f.y0), n(f.y1))), x1 = Math.min(L, Math.max(n(f.x0), n(f.x1))), y1 = Math.min(C, Math.max(n(f.y0), n(f.y1))); return x1 - x0 > 0.1 && y1 - y0 > 0.1 ? { x: x0, y: y0, w: Math.round((x1 - x0) * 100) / 100, h: Math.round((y1 - y0) * 100) / 100, tipo: String(f.tipo || 'outro') } : null; }).filter(Boolean).slice(0, 10);
   if (!portas.length) portas.push({ parede: 'baixo', inicio: Math.max(0.1, L - 1.0), largura: 0.8, abre: 'dentro' });
-  const fora = (Array.isArray(o.fora) ? o.fora : []).map(f => { const x0 = Math.max(0, Math.min(n(f.x0), n(f.x1))), y0 = Math.max(0, Math.min(n(f.y0), n(f.y1))), x1 = Math.min(L, Math.max(n(f.x0), n(f.x1))), y1 = Math.min(C, Math.max(n(f.y0), n(f.y1))); return x1 - x0 > 0.2 && y1 - y0 > 0.2 && (x1 - x0) * (y1 - y0) < L * C * 0.6 ? { x: x0, y: y0, w: Math.round((x1 - x0) * 100) / 100, h: Math.round((y1 - y0) * 100) / 100 } : null; }).filter(Boolean).slice(0, 4);
+  let fora = (Array.isArray(o.fora) ? o.fora : []).map(f => { const x0 = Math.max(0, Math.min(n(f.x0), n(f.x1))), y0 = Math.max(0, Math.min(n(f.y0), n(f.y1))), x1 = Math.min(L, Math.max(n(f.x0), n(f.x1))), y1 = Math.min(C, Math.max(n(f.y0), n(f.y1))); return x1 - x0 > 0.2 && y1 - y0 > 0.2 && (x1 - x0) * (y1 - y0) < L * C * 0.6 ? { x: x0, y: y0, w: Math.round((x1 - x0) * 100) / 100, h: Math.round((y1 - y0) * 100) / 100 } : null; }).filter(Boolean).slice(0, 4);
+  // coerência: sem 'fora' em cima/à frente da cozinha e no máximo 30% da área
+  const ovr = (a, b, mg) => a.x < b.x + b.w + mg && b.x < a.x + a.w + mg && a.y < b.y + b.h + mg && b.y < a.y + a.h + mg;
+  fora = fora.filter(f => !fixos.some(x => (x.tipo === 'bancada' || x.tipo === 'ilha' || x.tipo === 'electrodomestico') && ovr(f, x, 0.5)));
+  while (fora.length && fora.reduce((s, f) => s + f.w * f.h, 0) > L * C * 0.3) fora.sort((a, b) => a.w * a.h - b.w * b.h).pop();
   return { nome: String(o.nome || m.nome || 'Divisão').slice(0, 40), tipo: TIP.includes(o.tipo) ? o.tipo : (TIP.includes(m.tipo) ? m.tipo : 'outro'), largura: L, comprimento: C, area: Math.round((L * C) * 100) / 100,
     portas, janelas, pontos, fixos, fora, resumo: String(o.resumo || '').slice(0, 700), confianca: ['alta', 'media', 'baixa'].includes(o.confianca) ? o.confianca : 'baixa', como_medi: String(o.como_medi || '').slice(0, 220), estilo_visto: String(o.estilo_visto || '').slice(0, 80) };
 }
