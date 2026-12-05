@@ -916,7 +916,7 @@
         var w = parede(L, C, lado, vs, H, mpx, mv, amb.exterior, dst && (dst.tipo !== 'tinta' || dst.padrao === 'cal') ? dst : null); cena.add(w); return w;
       });
       // forma real da divisão (zonas fora) e coisas fixas: bancadas, lareira, escada, pilares…
-      var FXH = { bancada: 0.9, ilha: 0.9, roupeiro: 2.4, armario: 2.2, lareira: 1.1, escada: 0.9, pilar: H, courette: H, sanitario: 0.42, duche: 0.04, banheira: 0.56, lavatorio: 0.85, electrodomestico: 1.85, outro: 0.9 };
+      var FXH = { bancada: 0.9, ilha: 0.9, roupeiro: 2.4, armario: 2.2, estante: 2.2, lareira: 1.1, escada: 0.9, pilar: H, courette: H, sanitario: 0.42, duche: 0.04, banheira: 0.56, lavatorio: 0.85, electrodomestico: 1.85, outro: 0.9 };
       var FXC = { bancada: '#e9e6e0', ilha: '#e9e6e0', roupeiro: '#efe9de', armario: '#efe9de', lareira: '#d7d2ca', escada: '#d9cbb6', sanitario: '#fbfbfb', duche: '#f3f3f3', banheira: '#fbfbfb', lavatorio: '#fbfbfb', electrodomestico: '#d9d9d9', outro: '#e2ded6' };
       (d.fora || []).forEach(function (r) { var b = new T.Mesh(new T.BoxGeometry(r.w, H, r.h), mp); b.position.set(r.x + r.w / 2, H / 2, r.y + r.h / 2); b.castShadow = b.receiveShadow = true; cena.add(b); });
       (d.fixos || []).forEach(function (r) { var h = FXH[r.tipo] || 0.9, b = new T.Mesh(new T.BoxGeometry(r.w, h, r.h), h >= H - 0.01 ? mp : mat(FXC[r.tipo] || '#e2ded6', { r: 0.6 })); b.position.set(r.x + r.w / 2, h / 2, r.y + r.h / 2); b.castShadow = b.receiveShadow = true; cena.add(b);

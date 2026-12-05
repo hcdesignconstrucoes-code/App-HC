@@ -366,7 +366,7 @@
           // tomadas e luzes de leitura junto à cabeceira (dos dois lados da cama)
           var pc = pontosParede(Z, p, ['tomada', 'luz_leitura', 'luz_parede'], 0.4), ladosP = 0;
           [[a - 0.75, a + 0.05], [a + B.w - 0.05, a + B.w + 0.75]].forEach(function (iv) { if (pc.some(function (q) { return q >= iv[0] && q <= iv[1]; })) ladosP++; });
-          var sc = (temVao(Z, p, a, B.w, Z.janelas) ? 1.2 : 0) + (temVao(Z, p, 0, Lw, Z.portas) ? 1.5 : 0)
+          var sc = (temVao(Z, p, a - 0.1, B.w + 0.2, Z.janelas) ? 12 : 0) + (temVao(Z, p, 0, Lw, Z.portas) ? 1.5 : 0)
             + (casal ? (2 - nc) * 1.0 + Math.abs(a + B.w / 2 - Lw / 2) * 0.3 : (1 - Math.min(1, nc)) * 0.8 + canto * 0.4);
           // longe da porta (a porta deve ver o pé ou o lado da cama, não a cabeceira encostada à porta)
           (Z.portas || []).forEach(function (d) { var dc = cen(onWall(Z, d.parede, d.inicio, d.largura, 0.1)); if (Math.hypot(dc.x - cen(r).x, dc.y - cen(r).y) < 1.2) sc += 1; });

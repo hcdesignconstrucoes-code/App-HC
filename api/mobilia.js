@@ -9,7 +9,7 @@
 
 const TIPOS = ['sala', 'sala_cozinha', 'estudio', 'cozinha', 'quarto_casal', 'quarto', 'escritorio', 'wc', 'hall', 'lavandaria', 'varanda', 'outro'];
 const PONTOS = ['tv', 'rede', 'tomada', 'tomada_alta', 'tomada_bancada', 'luz_parede', 'luz_leitura', 'ac', 'radiador'];
-const FIXOS = ['bancada', 'ilha', 'roupeiro', 'armario', 'lareira', 'escada', 'pilar', 'courette', 'sanitario', 'duche', 'banheira', 'lavatorio', 'electrodomestico', 'outro'];
+const FIXOS = ['bancada', 'ilha', 'roupeiro', 'armario', 'estante', 'lareira', 'escada', 'pilar', 'courette', 'sanitario', 'duche', 'banheira', 'lavatorio', 'electrodomestico', 'outro'];
 const ALTOS = { roupeiro: 1, armario: 1, pilar: 1, courette: 1, electrodomestico: 1 };
 
 // ---------- prompts ----------
@@ -95,34 +95,45 @@ Se as fotos não mostrarem uma casa, devolve {"erro":"não parece uma casa"}.`;
 
 
 const promptFotos = (m, notas) => `És uma designer de interiores e medidora de obra com muitos anos de experiência em Portugal.
-Estas fotos são de UMA divisão de uma casa (${m.tipo || 'divisão'}${m.nome ? ', "' + m.nome + '"' : ''}), tiradas pelo próprio cliente com o telemóvel. Não há planta.
-Tens de reconstruir a planta desta divisão vista de cima, em METROS, o mais fiel possível ao que se vê nas fotos.
+As fotos que recebes são TODAS da MESMA divisão (${m.tipo || 'divisão'}${m.nome ? ', "' + m.nome + '"' : ''}), tiradas pelo cliente com o telemóvel a partir de pontos e direções DIFERENTES. Não há planta. Tens de reconstruir a planta desta divisão vista de cima, em METROS, fiel ao que se vê.
 ${m.medidas ? 'MEDIDAS DADAS PELO CLIENTE (usa-as exatamente): ' + m.medidas : 'O cliente não deu medidas: estima-as pelas referências.'}
 ${m.descricao ? 'Descrição do cliente: ' + m.descricao : ''}
 ${notas ? 'O que o cliente quer para a casa: ' + notas : ''}
 
-Referências para estimar medidas: porta interior 0,80 m de largura e 2,00 m de altura; pé-direito 2,50–2,70 m; tomadas a 0,30 m do chão; interruptores a 1,10 m; bancada de cozinha 0,60 m de fundo e 0,90 m de altura; azulejo/mosaico comum 0,60 × 0,60 ou 0,30 × 0,60; cama de casal 1,60 × 2,00; sofá de 3 lugares ~2,10 m; janela comum 1,20 m; radiador ~0,80 m.
+MÉTODO (segue por esta ordem, no campo "vistas" e "ligacoes"):
+1. Para CADA foto, diz de onde parece ter sido tirada (canto/parede) e para onde aponta, e lista o que se vê à frente, à esquerda e à direita (janelas, portas, cozinha, roupeiros, nichos, AC, tomadas, radiadores, pilares, recantos).
+2. Liga as fotos entre si pelos elementos que aparecem em mais do que uma (ex.: o mesmo nicho, a mesma ponta da cozinha, a mesma porta). Assim descobres como as paredes se encadeiam à volta da divisão.
+3. Só depois desenha a planta: forma (retângulo, ou retângulo com recantos/corredor), medidas, e posição de cada elemento.
 
-Convenção (obrigatória):
-- Parede "cima" = a parede que se vê de frente na PRIMEIRA foto. "baixo" = a parede oposta (atrás de quem tirou a foto). "esq" e "dir" = paredes à esquerda e à direita na primeira foto.
-- x vai da parede "esq" (x=0) até à "dir" (x=largura). y vai da parede "cima" (y=0) até à "baixo" (y=comprimento).
-- Usa as outras fotos para ver as paredes que não aparecem na primeira.
-- Se não conseguires ver uma parede em nenhuma foto, assume que não tem janelas e põe a porta de entrada nela se ainda não houver porta.
+MEDIR (fotos de telemóvel muitas vezes em grande angular 0,5× — exageram a profundidade e encurtam as laterais; não confies na perspetiva, conta peças com medida conhecida):
+- Módulos de cozinha: 60 cm de largura cada (há de 30, 40, 45, 80 e 90 cm); coluna de forno/micro-ondas 60 cm; placa 60 cm; frigorífico encastrado 60 cm; bancada 60 cm de fundo, 90 cm de altura. CONTA os módulos para medir a parede da cozinha.
+- Porta interior 80 cm (de entrada 90 cm) × 2,00–2,10 m; pé-direito 2,50–2,70 m; roupeiros 55–60 cm de fundo e portas de 45–60 cm cada; tomadas 8 cm a 30 cm do chão; interruptores a 1,10 m; unidade de AC ~80–90 cm; tábuas de soalho vinílico ~18–22 cm de largura; janela de correr comum 1,20–2,00 m.
+- Se o cliente der uma medida, escala tudo a partir dela.
+
+CONVENÇÃO (obrigatória, independente da ordem das fotos):
+- Parede "cima" = a parede com a JANELA PRINCIPAL (a maior). Se não houver janela, "cima" = a parede oposta à porta de entrada.
+- Vista de dentro, de costas para a parede "baixo" e a olhar para a "cima": "esq" à esquerda e "dir" à direita.
+- x vai da parede "esq" (x=0) até à "dir" (x=largura); y vai da parede "cima" (y=0) até à "baixo" (y=comprimento).
+- Se a divisão não for um retângulo simples (ex.: corredor de entrada, recanto da cozinha, coluna), usa o retângulo que a contém em "largura"×"comprimento" e marca em "fora" as zonas desse retângulo que NÃO pertencem à divisão.
 
 Responde APENAS com JSON:
-{"nome": "nome curto da divisão",
+{"vistas": [{"foto": 1, "de_onde": "...", "aponta_para": "...", "ve": "..."}],
+ "ligacoes": "como as fotos se ligam (elementos em comum)",
+ "resumo": "2 a 3 frases simples, para o cliente confirmar, a descrever a divisão como a percebeste (forma, medidas aproximadas, onde está a janela, a porta, a cozinha, os roupeiros…)",
+ "nome": "nome curto",
  "tipo": "sala" | "sala_cozinha" | "estudio" (T0: cama, sala e cozinha no mesmo espaço) | "cozinha" | "quarto_casal" | "quarto" | "escritorio" | "hall" | "varanda" | "wc" | "lavandaria" | "outro",
  "largura": m, "comprimento": m,
  "confianca": "alta" | "media" | "baixa",
- "como_medi": "uma frase a explicar em que referências te baseaste",
- "portas": [{"parede": "cima|baixo|esq|dir", "inicio": m desde o canto esquerdo/de cima dessa parede, "largura": m, "abre": "dentro" | "fora" | "correr" | "vao"}],
+ "como_medi": "uma frase: que referências usaste",
+ "fora": [{"x0": m, "y0": m, "x1": m, "y1": m}],
+ "portas": [{"parede": "cima|baixo|esq|dir", "inicio": m, "largura": m, "abre": "dentro" | "fora" | "correr" | "vao"}],
  "janelas": [{"parede": ..., "inicio": m, "largura": m, "porta": true se for porta de varanda/janela até ao chão}],
  "pontos": [{"x": m, "y": m, "tipo": "tv" | "tomada" | "rede" | "radiador" | "ac" | "luz_parede"}],
- "fixos": [{"x0": m, "y0": m, "x1": m, "y1": m, "tipo": "bancada" | "ilha" | "roupeiro" | "armario" | "lareira" | "pilar" | "electrodomestico" | "sanitario" | "duche" | "banheira" | "lavatorio" | "outro"}],
+ "fixos": [{"x0": m, "y0": m, "x1": m, "y1": m, "tipo": "bancada" | "ilha" | "roupeiro" | "armario" | "estante" | "lareira" | "pilar" | "electrodomestico" | "sanitario" | "duche" | "banheira" | "lavatorio" | "outro"}],
  "estilo_visto": "estilo/ambiente atual em poucas palavras"}
-"inicio" mede-se ao longo da parede: nas paredes cima/baixo a partir da esquerda (x), nas paredes esq/dir a partir de cima (y).
-Os fixos são só coisas que NÃO se mudam (roupeiros embutidos, bancadas, lareiras, sanitários). Móveis soltos que estejam nas fotos NÃO contam: vamos propor mobília nova.
-Coordenadas com 2 casas decimais no máximo. Se as fotos não mostrarem o interior de uma casa, devolve {"erro":"não parece uma divisão de uma casa"}.`;
+"inicio" mede-se ao longo da parede: nas paredes cima/baixo a partir da esquerda (x), nas esq/dir a partir de cima (y).
+Fixos são só coisas que NÃO se mudam: cozinha (bancada + colunas), roupeiros embutidos, nichos/estantes de pladur, lareiras, sanitários. Móveis soltos NÃO contam: vamos propor mobília nova.
+Se as fotos não mostrarem o interior de uma casa, devolve {"erro":"não parece uma divisão de uma casa"}.`;
 
 function limpaDivFoto(o, m) {
   const n = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? Math.round(x * 100) / 100 : 0; };
@@ -136,8 +147,9 @@ function limpaDivFoto(o, m) {
   const pontos = (Array.isArray(o.pontos) ? o.pontos : []).filter(q => q && ['tv', 'tomada', 'rede', 'radiador', 'ac', 'luz_parede'].includes(q.tipo)).map(q => ({ x: Math.max(0, Math.min(L, n(q.x))), y: Math.max(0, Math.min(C, n(q.y))), tipo: q.tipo })).slice(0, 20);
   const fixos = (Array.isArray(o.fixos) ? o.fixos : []).map(f => { const x0 = Math.max(0, Math.min(n(f.x0), n(f.x1))), y0 = Math.max(0, Math.min(n(f.y0), n(f.y1))), x1 = Math.min(L, Math.max(n(f.x0), n(f.x1))), y1 = Math.min(C, Math.max(n(f.y0), n(f.y1))); return x1 - x0 > 0.1 && y1 - y0 > 0.1 ? { x: x0, y: y0, w: Math.round((x1 - x0) * 100) / 100, h: Math.round((y1 - y0) * 100) / 100, tipo: String(f.tipo || 'outro') } : null; }).filter(Boolean).slice(0, 10);
   if (!portas.length) portas.push({ parede: 'baixo', inicio: Math.max(0.1, L - 1.0), largura: 0.8, abre: 'dentro' });
-  return { nome: String(o.nome || m.nome || 'Divisão').slice(0, 40), tipo: TIP.includes(o.tipo) ? o.tipo : (TIP.includes(m.tipo) ? m.tipo : 'outro'), largura: L, comprimento: C, area: Math.round(L * C * 100) / 100,
-    portas, janelas, pontos, fixos, confianca: ['alta', 'media', 'baixa'].includes(o.confianca) ? o.confianca : 'baixa', como_medi: String(o.como_medi || '').slice(0, 220), estilo_visto: String(o.estilo_visto || '').slice(0, 80) };
+  const fora = (Array.isArray(o.fora) ? o.fora : []).map(f => { const x0 = Math.max(0, Math.min(n(f.x0), n(f.x1))), y0 = Math.max(0, Math.min(n(f.y0), n(f.y1))), x1 = Math.min(L, Math.max(n(f.x0), n(f.x1))), y1 = Math.min(C, Math.max(n(f.y0), n(f.y1))); return x1 - x0 > 0.2 && y1 - y0 > 0.2 && (x1 - x0) * (y1 - y0) < L * C * 0.6 ? { x: x0, y: y0, w: Math.round((x1 - x0) * 100) / 100, h: Math.round((y1 - y0) * 100) / 100 } : null; }).filter(Boolean).slice(0, 4);
+  return { nome: String(o.nome || m.nome || 'Divisão').slice(0, 40), tipo: TIP.includes(o.tipo) ? o.tipo : (TIP.includes(m.tipo) ? m.tipo : 'outro'), largura: L, comprimento: C, area: Math.round((L * C) * 100) / 100,
+    portas, janelas, pontos, fixos, fora, resumo: String(o.resumo || '').slice(0, 400), confianca: ['alta', 'media', 'baixa'].includes(o.confianca) ? o.confianca : 'baixa', como_medi: String(o.como_medi || '').slice(0, 220), estilo_visto: String(o.estilo_visto || '').slice(0, 80) };
 }
 
 const promptAntigo = (notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal.
@@ -327,7 +339,7 @@ module.exports = async (req, res) => {
     if (fase === 'fotos') {
       const mt = meta && typeof meta === 'object' ? meta : {};
       const M = { tipo: String(mt.tipo || '').slice(0, 30), nome: String(mt.nome || '').slice(0, 40), medidas: String(mt.medidas || '').slice(0, 120), descricao: String(mt.descricao || '').slice(0, 500) };
-      const out = await pergunta(forte, blocks.slice(0, 5), promptFotos(M, nt), 3000, 12000);
+      const out = await pergunta(forte, blocks.slice(0, 5), promptFotos(M, nt), 8000, 20000);
       if (out.erro) return res.status(200).json(out);
       return res.status(200).json({ divisao: limpaDivFoto(out, M) });
     }
