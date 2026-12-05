@@ -93,7 +93,7 @@
   function temVao(Z, p, a, len, lista) { return (lista || []).some(function (v) { return v.parede === p && v.inicio < a + len - 0.02 && v.inicio + v.largura > a + 0.02; }); }
 
   // ---------- estado da divisão ----------
-  function novo(Z) { return { Z: Z, its: [], livres: [] }; }
+  function novo(Z) { return { Z: Z, its: [], livres: (Z.zk || []).slice() }; }
   function cabe(P, r, chao) {
     var Z = P.Z; if (!inside(r, Z)) return false;
     if (bloq(Z, r)) return false;
@@ -347,7 +347,8 @@
   function cama(P, id, casal) {
     var Z = P.Z;
     return tenta(id, function () {
-      var B = D(id), N = D('cabeceira'), best = null;
+      var B = D(id), N = D('cabeceira'), best = null, relax = false;
+      function corre() {
       paredes(Z).forEach(function (p) {
         var Lw = wallLen(Z, p); if (perpLen(Z, p) < B.d + 0.6) return;
         for (var a = 0; a <= Lw - B.w + 1e-6; a += 0.05) {
@@ -360,7 +361,8 @@
             var z = hor ? { x: sg < 0 ? r.x - 0.6 : r.x + r.w, y: r.y, w: 0.6, h: r.h } : { x: r.x, y: sg < 0 ? r.y - 0.6 : r.y + r.h, w: r.w, h: 0.6 };
             lados.push(vazio(P, z));
           });
-          var nl = lados.filter(Boolean).length; if (casal ? nl < 2 : nl < 1) continue;
+          var nl = lados.filter(Boolean).length; if ((casal && !relax) ? nl < 2 : nl < 1) continue;
+          var naJanela = temVao(Z, p, a - 0.1, B.w + 0.2, Z.janelas); if (relax && naJanela) continue;
           var nc = 0;[a - 0.05 - N.w, a + B.w + 0.05].forEach(function (b) { if (cabe(P, onWall(Z, p, b, N.w, N.d))) nc++; });
           var canto = Math.min(a, Lw - a - B.w);
           // tomadas e luzes de leitura junto à cabeceira (dos dois lados da cama)
@@ -371,9 +373,13 @@
           // longe da porta (a porta deve ver o pé ou o lado da cama, não a cabeceira encostada à porta)
           (Z.portas || []).forEach(function (d) { var dc = cen(onWall(Z, d.parede, d.inicio, d.largura, 0.1)); if (Math.hypot(dc.x - cen(r).x, dc.y - cen(r).y) < 1.2) sc += 1; });
           sc -= ladosP * 1.1;
-          if (!best || sc < best.sc - 1e-9) best = { sc: sc, p: p, a: a, r: r, lados: lados };
+          if (relax) sc += 3;
+          if (!best || sc < best.sc - 1e-9) best = { sc: sc, p: p, a: a, r: r, lados: lados, janela: naJanela };
         }
       });
+      }
+      corre();
+      if (!best || best.janela) { var b0 = best; best = null; relax = true; corre(); if (!best) best = b0; }
       if (!best) return null;
       var it = poe(P, id, best.r, rotOf(best.p)); if (!it) return null;
       it.parede = best.p; it.a = best.a; it.lados = best.lados;
@@ -499,21 +505,71 @@
     var cx = function (r) { var a = Math.max(x0, r.x), b = Math.max(y0, r.y), c = Math.min(x1, r.x + r.w), d = Math.min(y1, r.y + r.h); return c - a > 0.02 && d - b > 0.02 ? { x: a - x0, y: b - y0, w: c - a, h: d - b } : null; };
     return { L: x1 - x0, C: y1 - y0, ox: x0, oy: y0, abertas: ab, portas: (Z.portas || []).map(vao).filter(Boolean), janelas: (Z.janelas || []).map(vao).filter(Boolean),
       obst: (Z.obst || []).map(cx).filter(Boolean), pontos: (Z.pontos || []).filter(function (q) { return q.x >= x0 - 0.3 && q.x <= x1 + 0.3 && q.y >= y0 - 0.3 && q.y <= y1 + 0.3; }).map(function (q) { return { x: q.x - x0, y: q.y - y0, tipo: q.tipo }; }),
-      fixosT: Z.fixosT, vaosInt: (Z.vaosInt || []).map(function (v) { return { x1: v.x1 - x0, y1: v.y1 - y0, x2: v.x2 - x0, y2: v.y2 - y0 }; }) };
+      zk: (Z.zk || []).map(cx).filter(Boolean), fixosT: Z.fixosT, vaosInt: (Z.vaosInt || []).map(function (v) { return { x1: v.x1 - x0, y1: v.y1 - y0, x2: v.x2 - x0, y2: v.y2 - y0 }; }) };
   }
   function shift(list, z) { return list.map(function (i) { var o = {}; for (var k in i) o[k] = i[k]; o.x += z.ox; o.y += z.oy; return o; }); }
 
   // T0 / estúdio: zona de dormir longe da entrada, zona de estar (e refeições) do lado da porta
   function estudio(P) {
-    var Z = P.Z, hor = Z.L >= Z.C, longo = hor ? Z.L : Z.C, A = Z.L * Z.C, cut = longo * 0.5, pt = (Z.portas || [])[0], pc = longo / 2;
+    var Z = P.Z, hor = Z.L >= Z.C, longo = hor ? Z.L : Z.C, A = Z.L * Z.C, pt = (Z.portas || [])[0], pc = longo / 2, melhor = null;
     if (pt) { var meio = pt.inicio + pt.largura / 2; pc = hor ? (pt.parede === 'esq' ? 0 : pt.parede === 'dir' ? Z.L : meio) : (pt.parede === 'cima' ? 0 : pt.parede === 'baixo' ? Z.C : meio); }
-    var za = hor ? sub(Z, 0, 0, cut, Z.C) : sub(Z, 0, 0, Z.L, cut), zb = hor ? sub(Z, cut, 0, Z.L, Z.C) : sub(Z, 0, cut, Z.L, Z.C);
-    var zq = pc < cut ? zb : za, ze = pc < cut ? za : zb, Pq = novo(zq), Pe = novo(ze);
-    var b = cama(Pq, 'cama', true) || cama(Pq, 'cama', false) || cama(Pq, 'cama_solteiro', false);
-    if (b) cabeceiras(Pq, b, b.id === 'cama');
-    if (!(temPonto(ze, ['tv']) && estarFoco(Pe))) estar(Pe);
-    if (A >= 24) mesaLivre(Pe, 'mesa_jantar', 'cadeira', true, Pe.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv' || q.id === 'mesa'; }));
-    return shift(Pq.its, zq).concat(shift(Pe.its, ze));
+    [0.4, 0.5, 0.6].forEach(function (k) { [0, 1].forEach(function (troca) {
+      var cut = longo * k, za = hor ? sub(Z, 0, 0, cut, Z.C) : sub(Z, 0, 0, Z.L, cut), zb = hor ? sub(Z, cut, 0, Z.L, Z.C) : sub(Z, 0, cut, Z.L, Z.C);
+      var zq = troca ? zb : za, ze = troca ? za : zb, Pq = novo(zq), Pe = novo(ze);
+      var b = cama(Pq, 'cama', true) || cama(Pq, 'cama', false) || cama(Pq, 'cama_solteiro', false);
+      if (b) cabeceiras(Pq, b, b.id === 'cama');
+      if (!(temPonto(ze, ['tv']) && estarFoco(Pe))) estar(Pe);
+      if (A >= 24) mesaLivre(Pe, 'mesa_jantar', 'cadeira', true, Pe.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv' || q.id === 'mesa'; }));
+      var tem = function (L, id) { return L.some(function (q) { return q.id === id; }); }, all = Pq.its.concat(Pe.its);
+      var sc = (b ? 10 : 0) + (b && b.id === 'cama' ? 2 : 0) + (tem(all, 'sofa') || tem(all, 'sofa_canto') ? 8 : 0) + (tem(all, 'movel_tv') ? 2 : 0) + (tem(all, 'mesa') ? 1 : 0) + (tem(all, 'mesa_jantar') ? 1 : 0) + (tem(all, 'cadeirao') ? 0.5 : 0);
+      if (b && temVao(zq, b.parede, b.a - 0.1, (b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h) + 0.2, zq.janelas)) sc -= 6;
+      var portaNaCama = troca ? pc >= cut : pc < cut; if (!portaNaCama) sc += 1.5;
+      if (!melhor || sc > melhor.sc) melhor = { sc: sc, its: shift(Pq.its, zq).concat(shift(Pe.its, ze)) };
+    }); });
+    // variantes na divisão inteira: cama primeiro ou zona de estar primeiro
+    [0, 1].forEach(function (ordem) {
+      var Pt = novo(Z), b = null;
+      function fazCama() { b = cama(Pt, 'cama', true) || cama(Pt, 'cama', false) || cama(Pt, 'cama_solteiro', false); if (b) cabeceiras(Pt, b, b.id === 'cama'); }
+      function fazEstar() { if (!(temPonto(Z, ['tv']) && estarFoco(Pt))) estar(Pt); }
+      if (ordem) { fazEstar(); fazCama(); } else { fazCama(); fazEstar(); }
+      var tem = function (id) { return Pt.its.some(function (q) { return q.id === id; }); };
+      var sc = (b ? 10 : 0) + (b && b.id === 'cama' ? 2 : 0) + (tem('sofa') || tem('sofa_canto') ? 8 : 0) + (tem('movel_tv') ? 2 : 0) + (tem('mesa') ? 1 : 0) + (tem('cadeirao') ? 0.5 : 0);
+      if (b && temVao(Z, b.parede, b.a - 0.1, (b.parede === 'cima' || b.parede === 'baixo' ? b.w : b.h) + 0.2, Z.janelas)) sc -= 6;
+      if (!melhor || sc > melhor.sc) melhor = { sc: sc, its: Pt.its.slice() };
+    });
+    // T0 pequeno: se não coube sofá, põe um sofá solto (a servir de divisória), virado para a TV ou para a janela
+    if (melhor && !melhor.its.some(function (q) { return q.id === 'sofa' || q.id === 'sofa_canto'; })) {
+      var Ps = novo(Z); Ps.its = melhor.its.slice();
+      var tv = (Z.pontos || []).filter(function (q) { return q.tipo === 'tv'; })[0], jan = (Z.janelas || [])[0];
+      var sf = tenta('sofa', function () {
+        var S = D('sofa'), best = null;
+        [0, 90, 180, 270].forEach(function (rot) {
+          var w = (rot === 0 || rot === 180) ? S.w : S.d, h = (rot === 0 || rot === 180) ? S.d : S.w;
+          for (var x = 0.05; x <= Z.L - w - 0.05 + 1e-6; x += 0.1) for (var y = 0.05; y <= Z.C - h - 0.05 + 1e-6; y += 0.1) {
+            var r = { x: x, y: y, w: w, h: h }; if (!cabe(Ps, r)) continue;
+            var fz = frente(r, rot, 0.85); if (!passagemOk(Ps, fz)) continue;
+            var tras = frente(r, (rot + 180) % 360, 0.9), encostado = (rot === 0 && Z.C - (r.y + r.h) < 0.12) || (rot === 180 && r.y < 0.12) || (rot === 90 && r.x < 0.12) || (rot === 270 && Z.L - (r.x + r.w) < 0.12);
+            if (!encostado && !passagemOk(Ps, tras)) continue;
+            var hz = rot === 0 || rot === 180, ladoA = hz ? { x: r.x - 0.75, y: r.y, w: 0.75, h: r.h } : { x: r.x, y: r.y - 0.75, w: r.w, h: 0.75 }, ladoB = hz ? { x: r.x + r.w, y: r.y, w: 0.75, h: r.h } : { x: r.x, y: r.y + r.h, w: r.w, h: 0.75 };
+            if (!passagemOk(Ps, ladoA) && !passagemOk(Ps, ladoB)) continue;
+            var c = cen(r), fx = c.x + (rot === 90 ? 1 : rot === 270 ? -1 : 0), fy = c.y + (rot === 0 ? -1 : rot === 180 ? 1 : 0);
+            var alvo = tv ? { x: tv.x, y: tv.y } : jan ? cen(onWall(Z, jan.parede, jan.inicio, jan.largura, 0.1)) : { x: Z.L / 2, y: Z.C / 2 };
+            var d0 = Math.hypot(alvo.x - c.x, alvo.y - c.y), d1 = Math.hypot(alvo.x - fx, alvo.y - fy);
+            var sc = (d1 < d0 ? 0 : 3) + Math.abs(d0 - 2.2) * 0.6 + Math.min(c.x, Z.L - c.x, c.y, Z.C - c.y) * 0.1;
+            if (!best || sc < best.sc) best = { sc: sc, r: r, rot: rot };
+          }
+        });
+        return best ? poe(Ps, 'sofa', best.r, best.rot, 0.85) : null;
+      }, true);
+      if (sf) {
+        tenta('mesa', function () { var K = D('mesa'), c = cen(sf), r, rot = sf.rot, g = 0.42;
+          if (rot === 0) r = { x: c.x - K.w / 2, y: sf.y - g - K.d, w: K.w, h: K.d }; else if (rot === 180) r = { x: c.x - K.w / 2, y: sf.y + sf.h + g, w: K.w, h: K.d };
+          else if (rot === 90) r = { x: sf.x + sf.w + g, y: c.y - K.w / 2, w: K.d, h: K.w }; else r = { x: sf.x - g - K.d, y: c.y - K.w / 2, w: K.d, h: K.w };
+          var sv = Ps.livres; Ps.livres = []; var m = poe(Ps, 'mesa', r, 0); Ps.livres = sv; return m; }, true);
+        melhor.its = Ps.its;
+      }
+    }
+    return melhor ? melhor.its : [];
   }
   function layout(room, opt) {
     OPT = opt || null; cur = {};
@@ -521,6 +577,11 @@
     var ext = function (v) { return !v.interior; }, intr = function (v) { return v.interior && v.x1 != null; };
     var Z = { L: +room.largura || 0, C: +room.comprimento || 0, portas: (room.portas || []).filter(ext), janelas: (room.janelas || []).filter(ext),
       vaosInt: (room.portas || []).filter(intr), obst: (room.fora || []).concat(room.fixos || []).map(function (r) { return { x: +r.x, y: +r.y, w: +r.w, h: +r.h }; }), pontos: room.pontos || [], fixosT: (room.fixos || []).map(function (f) { return f.tipo; }), fixosR: room.fixos || [] };
+    // zona de trabalho à frente da cozinha (90 cm): não se põem móveis
+    Z.zk = (room.fixos || []).filter(function (f) { return f.tipo === 'bancada' || f.tipo === 'ilha'; }).map(function (f) {
+      var x = +f.x, y = +f.y, w = +f.w, h = +f.h, d = [['esq', x], ['dir', Z.L - (x + w)], ['cima', y], ['baixo', Z.C - (y + h)]].sort(function (a, b) { return a[1] - b[1]; })[0][0];
+      return d === 'esq' ? { x: x + w, y: y, w: 0.9, h: h } : d === 'dir' ? { x: x - 0.9, y: y, w: 0.9, h: h } : d === 'cima' ? { x: x, y: y + h, w: w, h: 0.9 } : { x: x, y: y - 0.9, w: w, h: 0.9 };
+    });
     var A = Z.L * Z.C - (room.fora || []).reduce(function (s, r) { return s + r.w * r.h; }, 0), t = room.tipo;
     if (Z.L < 1 || Z.C < 1) return [];
     var P = novo(Z), out;

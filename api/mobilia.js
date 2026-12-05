@@ -149,7 +149,7 @@ function limpaDivFoto(o, m) {
   if (!portas.length) portas.push({ parede: 'baixo', inicio: Math.max(0.1, L - 1.0), largura: 0.8, abre: 'dentro' });
   const fora = (Array.isArray(o.fora) ? o.fora : []).map(f => { const x0 = Math.max(0, Math.min(n(f.x0), n(f.x1))), y0 = Math.max(0, Math.min(n(f.y0), n(f.y1))), x1 = Math.min(L, Math.max(n(f.x0), n(f.x1))), y1 = Math.min(C, Math.max(n(f.y0), n(f.y1))); return x1 - x0 > 0.2 && y1 - y0 > 0.2 && (x1 - x0) * (y1 - y0) < L * C * 0.6 ? { x: x0, y: y0, w: Math.round((x1 - x0) * 100) / 100, h: Math.round((y1 - y0) * 100) / 100 } : null; }).filter(Boolean).slice(0, 4);
   return { nome: String(o.nome || m.nome || 'Divisão').slice(0, 40), tipo: TIP.includes(o.tipo) ? o.tipo : (TIP.includes(m.tipo) ? m.tipo : 'outro'), largura: L, comprimento: C, area: Math.round((L * C) * 100) / 100,
-    portas, janelas, pontos, fixos, fora, resumo: String(o.resumo || '').slice(0, 400), confianca: ['alta', 'media', 'baixa'].includes(o.confianca) ? o.confianca : 'baixa', como_medi: String(o.como_medi || '').slice(0, 220), estilo_visto: String(o.estilo_visto || '').slice(0, 80) };
+    portas, janelas, pontos, fixos, fora, resumo: String(o.resumo || '').slice(0, 700), confianca: ['alta', 'media', 'baixa'].includes(o.confianca) ? o.confianca : 'baixa', como_medi: String(o.como_medi || '').slice(0, 220), estilo_visto: String(o.estilo_visto || '').slice(0, 80) };
 }
 
 const promptAntigo = (notas) => `És arquiteto de interiores numa empresa de remodelações em Portugal.
