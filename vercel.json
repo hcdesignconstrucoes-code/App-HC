@@ -12,6 +12,9 @@
     },
     "api/mobilia.js": {
       "maxDuration": 300
+    },
+    "api/foto.js": {
+      "maxDuration": 90
     }
   },
   "redirects": [
