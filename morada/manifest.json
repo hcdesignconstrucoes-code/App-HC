@@ -1,0 +1,14 @@
+{
+  "name": "Morada · A sua casa, mobilada à medida",
+  "short_name": "Morada",
+  "start_url": "/morada",
+  "scope": "/morada",
+  "display": "standalone",
+  "background_color": "#f1efe9",
+  "theme_color": "#1f3a32",
+  "lang": "pt-PT",
+  "icons": [
+    { "src": "/morada/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/morada/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
