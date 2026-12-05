@@ -31,7 +31,7 @@
     banco:         { nome: 'Banco', curto: 'Banco', w: 1.4, d: 0.4, preco: 199, cor: '#e3d9c5' },
     cadeira_escritorio: { nome: 'Cadeira de escritório', curto: '', w: 0.6, d: 0.6, preco: 119, cor: '#3a3a3a' }
   };
-  var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto de solteiro'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda / terraço'], ['outro', 'Outro']];
+  var TIPOS = [['sala', 'Sala'], ['sala_cozinha', 'Sala e cozinha (open space)'], ['estudio', 'T0 / estúdio (tudo junto)'], ['cozinha', 'Cozinha'], ['quarto_casal', 'Quarto de casal / suite'], ['quarto', 'Quarto de solteiro'], ['escritorio', 'Escritório'], ['wc', 'Casa de banho'], ['hall', 'Hall / corredor'], ['lavandaria', 'Lavandaria'], ['varanda', 'Varanda / terraço'], ['outro', 'Outro']];
   var EPS = 0.02, cur = {}, OPT = null;
 
   // ---------- medidas do modelo em uso ----------
@@ -503,6 +503,18 @@
   }
   function shift(list, z) { return list.map(function (i) { var o = {}; for (var k in i) o[k] = i[k]; o.x += z.ox; o.y += z.oy; return o; }); }
 
+  // T0 / estúdio: zona de dormir longe da entrada, zona de estar (e refeições) do lado da porta
+  function estudio(P) {
+    var Z = P.Z, hor = Z.L >= Z.C, longo = hor ? Z.L : Z.C, A = Z.L * Z.C, cut = longo * 0.5, pt = (Z.portas || [])[0], pc = longo / 2;
+    if (pt) { var meio = pt.inicio + pt.largura / 2; pc = hor ? (pt.parede === 'esq' ? 0 : pt.parede === 'dir' ? Z.L : meio) : (pt.parede === 'cima' ? 0 : pt.parede === 'baixo' ? Z.C : meio); }
+    var za = hor ? sub(Z, 0, 0, cut, Z.C) : sub(Z, 0, 0, Z.L, cut), zb = hor ? sub(Z, cut, 0, Z.L, Z.C) : sub(Z, 0, cut, Z.L, Z.C);
+    var zq = pc < cut ? zb : za, ze = pc < cut ? za : zb, Pq = novo(zq), Pe = novo(ze);
+    var b = cama(Pq, 'cama', true) || cama(Pq, 'cama', false) || cama(Pq, 'cama_solteiro', false);
+    if (b) cabeceiras(Pq, b, b.id === 'cama');
+    if (!(temPonto(ze, ['tv']) && estarFoco(Pe))) estar(Pe);
+    if (A >= 24) mesaLivre(Pe, 'mesa_jantar', 'cadeira', true, Pe.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv' || q.id === 'mesa'; }));
+    return shift(Pq.its, zq).concat(shift(Pe.its, ze));
+  }
   function layout(room, opt) {
     OPT = opt || null; cur = {};
     for (var kk in CAT) { var L0 = cands(kk); if (L0[0]) usa(kk, L0[0]); }
@@ -531,7 +543,8 @@
         if (A >= 15) mesaLivre(P, 'mesa_jantar', 'cadeira', true, P.its.filter(function (q) { return q.id === 'sofa' || q.id === 'movel_tv'; }));
         out = P.its;
       }
-    } else if (t === 'quarto_casal') { quartoCasal(P); out = P.its; }
+    } else if (t === 'estudio') { out = estudio(P); }
+    else if (t === 'quarto_casal') { quartoCasal(P); out = P.its; }
     else if (t === 'quarto') { quartoSolteiro(P); out = P.its; }
     else if (t === 'escritorio') { escritorio(P); out = P.its; }
     else if (t === 'cozinha') { if (A >= 8) mesaLivre(P, 'mesa_jantar', 'cadeira', true, null, { inset: 0.6, recuo: 0 }); out = P.its; }

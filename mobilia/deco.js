@@ -119,7 +119,7 @@
     function livre(r, m) { if (r.x < -0.001 || r.y < -0.001 || r.x + r.w > L + 0.001 || r.y + r.h > C + 0.001) return false; var all = obst.concat(moveis, dz, frentes, out.filter(function (q) { return !CAT[q.id].parede && !CAT[q.id].sobre && !CAT[q.id].teto && !CAT[q.id].servico && !CAT[q.id].chao; })); for (var i = 0; i < all.length; i++) if (ov(r, all[i], m || 0)) return false; return true; }
     function poe(id, r, o) { var it = { id: id, x: r.x, y: r.y, w: r.w, h: r.h, rot: r.rot || 0, deco: true }; if (CAT[id].redonda) it.redonda = true; if (o) for (var k in o) it[k] = o[k]; if (CAT[id].parede && it.parede) it.rot = { cima: 180, baixo: 0, esq: 90, dir: 270 }[it.parede]; out.push(it); return it; }
     function de(id) { return moveis.filter(function (q) { return q.id === id; }); }
-    var habit = ['sala', 'sala_cozinha', 'quarto', 'quarto_casal', 'escritorio'].indexOf(t) >= 0;
+    var habit = ['sala', 'sala_cozinha', 'estudio', 'quarto', 'quarto_casal', 'escritorio'].indexOf(t) >= 0;
     if (L < 1 || C < 1) return { itens: [], acab: acab, notas: [] };
 
     // 1) cortinados em todas as janelas das zonas de estar e de dormir
@@ -142,7 +142,7 @@
       if (tr.w > 1.2 && tr.h > 1.0 && !obst.some(function (o) { return ov(tr, o); })) { poe('tapete', tr, { rot: (r === 0 || r === 180) ? 0 : 90, deco: true, cor: S.almofadas[2] }); notas.push('Tapete de ' + Math.round(tr.w * 100) + ' × ' + Math.round(tr.h * 100) + ' cm por baixo de 2/3 da cama: os pés pousam em macio ao levantar.'); }
     });
     de('mesa_jantar').forEach(function (m) {
-      if (t === 'cozinha' || t === 'sala_cozinha') return;
+      if (t === 'cozinha' || t === 'sala_cozinha' || t === 'estudio') return;
       var cad = moveis.filter(function (q) { return q.id === 'cadeira' && Math.hypot(cen(q).x - cen(m).x, cen(q).y - cen(m).y) < 1.6; }), bx = { x: m.x, y: m.y, w: m.w, h: m.h };
       cad.forEach(function (q) { var x0 = Math.min(bx.x, q.x), y0 = Math.min(bx.y, q.y); bx = { x: x0, y: y0, w: Math.max(bx.x + bx.w, q.x + q.w) - x0, h: Math.max(bx.y + bx.h, q.y + q.h) - y0 }; });
       var tr = { x: m.x - 0.6 - (cad.length ? 0 : 0.2), y: m.y - 0.6, w: m.w + 1.2, h: m.h + 1.2 }; tr = { x: Math.min(tr.x, bx.x - 0.1), y: Math.min(tr.y, bx.y - 0.1), w: 0, h: 0, x1: Math.max(m.x + m.w + 0.6, bx.x + bx.w + 0.1), y1: Math.max(m.y + m.h + 0.6, bx.y + bx.h + 0.1) }; tr.w = tr.x1 - tr.x; tr.h = tr.y1 - tr.y;
@@ -174,7 +174,7 @@
     de('mesa').forEach(function (b) { sobre('objetos', b, 0, { centro: true, var: 'centro' }); });
     if (mj) sobre('objetos', mj, 0, { centro: true, var: 'jarra' });
     // candeeiro de pé ao lado do sofá, se ainda não houver
-    if ((t === 'sala' || t === 'sala_cozinha') && !de('candeeiro').length) {
+    if ((t === 'sala' || t === 'sala_cozinha' || t === 'estudio') && !de('candeeiro').length) {
       var sf = de('sofa')[0] || de('sofa_canto')[0];
       if (sf) { var rr = ((sf.rot || 0) % 360 + 360) % 360, hz2 = rr === 0 || rr === 180, cand = hz2 ? [{ x: sf.x - 0.38, y: sf.y + sf.h / 2 - 0.16 }, { x: sf.x + sf.w + 0.06, y: sf.y + sf.h / 2 - 0.16 }] : [{ x: sf.x + sf.w / 2 - 0.16, y: sf.y - 0.38 }, { x: sf.x + sf.w / 2 - 0.16, y: sf.y + sf.h + 0.06 }];
         cand.some(function (q) { var r = { x: q.x, y: q.y, w: 0.32, h: 0.32 }; if (livre(r)) { poe('candeeiro', r, { cor: '#efe8da' }); return true; } return false; }); }
@@ -205,7 +205,7 @@
     ['aparador', 'consola', 'comoda', 'secretaria'].forEach(function (id) { de(id).forEach(function (b) { quadroSobre(b, ALT[id]); }); });
 
     // 6) plantas grandes nos cantos livres, de preferência junto às janelas
-    var np = t === 'sala' || t === 'sala_cozinha' ? (A >= 14 ? 2 : 1) : (t === 'quarto' || t === 'quarto_casal' || t === 'escritorio') ? 1 : t === 'hall' && A >= 4 ? 1 : t === 'varanda' ? 2 : 0;
+    var np = t === 'sala' || t === 'sala_cozinha' || t === 'estudio' ? (A >= 14 ? 2 : 1) : (t === 'quarto' || t === 'quarto_casal' || t === 'escritorio') ? 1 : t === 'hall' && A >= 4 ? 1 : t === 'varanda' ? 2 : 0;
     if (np) {
       var P = 0.5, jan = (d.janelas || []).filter(function (v) { return !v.interior; }), cands = [];
       for (var x = 0.06; x <= L - P - 0.06 + 1e-6; x += 0.1) for (var y = 0.06; y <= C - P - 0.06 + 1e-6; y += 0.1) {
@@ -226,7 +226,7 @@
 
     // 7) paredes: cor base e parede de destaque atrás do ponto focal
     var focal = null;
-    if (t === 'quarto' || t === 'quarto_casal') focal = de('cama')[0] || de('cama_solteiro')[0];
+    if (t === 'quarto' || t === 'quarto_casal' || t === 'estudio') focal = de('cama')[0] || de('cama_solteiro')[0];
     else if (t === 'sala' || t === 'sala_cozinha') focal = de('sofa')[0] || de('sofa_canto')[0];
     else if (t === 'escritorio') focal = de('secretaria')[0];
     var destP = null;
@@ -238,7 +238,7 @@
       var serv = [];
       if (destP) {
         var ad = Math.max(0, (hor(destP) ? L : C) * PE - abert(destP)), sid = S.destaque.tipo === 'papel' ? 'papel_parede' : S.destaque.tipo === 'ripado' ? 'ripado' : 'tinta_destaque';
-        if (sid === 'ripado' && t !== 'quarto_casal' && t !== 'sala' && t !== 'sala_cozinha') sid = 'tinta_destaque';
+        if (sid === 'ripado' && t !== 'quarto_casal' && t !== 'sala' && t !== 'sala_cozinha' && t !== 'estudio') sid = 'tinta_destaque';
         acab.destaque = { parede: destP, tipo: sid === 'papel_parede' ? 'papel' : sid === 'ripado' ? 'ripado' : 'tinta', padrao: sid === 'tinta_destaque' && S.destaque.tipo !== 'tinta' ? 'liso' : S.destaque.padrao, cor: S.destaque.cor, nome: sid === 'tinta_destaque' && S.destaque.tipo !== 'tinta' ? 'Pintura em tom de destaque' : S.destaque.nome };
         serv.push({ id: sid, qtd: Math.round(ad * 10) / 10 });
         notas.push('Parede de destaque atrás ' + (focal ? (focal.id === 'secretaria' ? 'da secretária' : focal.id.indexOf('cama') === 0 ? 'da cama' : 'do sofá') : 'da TV') + ': ' + acab.destaque.nome.toLowerCase() + '. Só uma por divisão, para dar foco sem cansar.');

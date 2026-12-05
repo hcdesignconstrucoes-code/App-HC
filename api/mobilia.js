@@ -7,7 +7,7 @@
 //   sem fase      — modo antigo (só retângulos), para compatibilidade.
 // MOB_MODEL (opcional) — modelo para ler a planta (por omissão claude-opus-5-5). MOB_MODEL_RAPIDO — para as zonas.
 
-const TIPOS = ['sala', 'sala_cozinha', 'cozinha', 'quarto_casal', 'quarto', 'escritorio', 'wc', 'hall', 'lavandaria', 'varanda', 'outro'];
+const TIPOS = ['sala', 'sala_cozinha', 'estudio', 'cozinha', 'quarto_casal', 'quarto', 'escritorio', 'wc', 'hall', 'lavandaria', 'varanda', 'outro'];
 const PONTOS = ['tv', 'rede', 'tomada', 'tomada_alta', 'tomada_bancada', 'luz_parede', 'luz_leitura', 'ac', 'radiador'];
 const FIXOS = ['bancada', 'ilha', 'roupeiro', 'armario', 'lareira', 'escada', 'pilar', 'courette', 'sanitario', 'duche', 'banheira', 'lavatorio', 'electrodomestico', 'outro'];
 const ALTOS = { roupeiro: 1, armario: 1, pilar: 1, courette: 1, electrodomestico: 1 };
@@ -35,6 +35,7 @@ O QUE TENS DE IDENTIFICAR (percorre a planta divisão a divisão e inclui TODAS 
 1. Paredes: traço grosso, a cinzento ou preenchido. O contorno de cada divisão é a FACE INTERIOR das paredes que a fecham.
 2. Divisões: o nome escrito, se existir. Se não houver nomes, deduz pelo que está desenhado: cozinha (bancadas, placa, frigorífico, forno), I.S./WC (sanita, lavatório, duche, banheira), quarto (cama ou roupeiro, espaço fechado com porta), sala (maior espaço social, lareira, sofá), hall/corredor (espaço de passagem com portas para outras divisões), lavandaria (máquinas), escada.
    Cozinha aberta para a sala sem parede entre elas = uma só divisão "sala_cozinha".
+   Casa T0 / estúdio (cama, sala e cozinha no mesmo espaço, sem paredes entre eles) = uma só divisão "estudio".
 3. Forma real: se a divisão não for retangular (em L, com recortes, pilares a entrar, courettes), dá o polígono com todos os cantos. Só ângulos retos quando as paredes forem retas.
 4. Portas: o vão na parede (onde está o arco de abertura ou a folha). "abre": dentro (o arco está dentro desta divisão), fora, correr, ou vao (passagem sem porta).
 5. Janelas e portas de varanda: traços finos paralelos na espessura da parede exterior.
@@ -110,7 +111,7 @@ Convenção (obrigatória):
 
 Responde APENAS com JSON:
 {"nome": "nome curto da divisão",
- "tipo": "sala" | "sala_cozinha" | "cozinha" | "quarto_casal" | "quarto" | "escritorio" | "hall" | "varanda" | "wc" | "lavandaria" | "outro",
+ "tipo": "sala" | "sala_cozinha" | "estudio" (T0: cama, sala e cozinha no mesmo espaço) | "cozinha" | "quarto_casal" | "quarto" | "escritorio" | "hall" | "varanda" | "wc" | "lavandaria" | "outro",
  "largura": m, "comprimento": m,
  "confianca": "alta" | "media" | "baixa",
  "como_medi": "uma frase a explicar em que referências te baseaste",
@@ -125,7 +126,7 @@ Coordenadas com 2 casas decimais no máximo. Se as fotos não mostrarem o interi
 
 function limpaDivFoto(o, m) {
   const n = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? Math.round(x * 100) / 100 : 0; };
-  const TIP = ['sala', 'sala_cozinha', 'cozinha', 'quarto_casal', 'quarto', 'escritorio', 'hall', 'varanda', 'wc', 'lavandaria', 'outro'];
+  const TIP = ['sala', 'sala_cozinha', 'estudio', 'cozinha', 'quarto_casal', 'quarto', 'escritorio', 'hall', 'varanda', 'wc', 'lavandaria', 'outro'];
   let L = n(o.largura), C = n(o.comprimento);
   if (!(L >= 1 && L <= 20) || !(C >= 1 && C <= 20)) { L = L >= 1 && L <= 20 ? L : 3.5; C = C >= 1 && C <= 20 ? C : 3.5; }
   const PAR = ['cima', 'baixo', 'esq', 'dir'], comp = p => (p === 'cima' || p === 'baixo') ? L : C;

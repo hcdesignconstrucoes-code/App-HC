@@ -498,7 +498,7 @@ h1{font-size:44px;line-height:1.02}h1 em,.hero b em{color:var(--gold)}
 
  // ---------- modo: fotos das divisões (sem planta) ou planta ----------
  var entrada='fotos',salas=[{tipo:'sala',nome:'Sala',fotos:[],larg:'',comp:'',desc:''}];
- var TIPOS_F=[['sala','Sala'],['sala_cozinha','Sala e cozinha'],['cozinha','Cozinha'],['quarto_casal','Quarto de casal'],['quarto','Quarto'],['escritorio','Escritório'],['hall','Entrada / corredor'],['varanda','Varanda'],['outro','Outra']];
+ var TIPOS_F=[['sala','Sala'],['sala_cozinha','Sala e cozinha'],['estudio','T0 / estúdio (tudo junto)'],['cozinha','Cozinha'],['quarto_casal','Quarto de casal'],['quarto','Quarto'],['escritorio','Escritório'],['hall','Entrada / corredor'],['varanda','Varanda'],['outro','Outra']];
  [].slice.call(document.querySelectorAll('.mo')).forEach(function(b){b.onclick=function(){entrada=b.dataset.m;[].slice.call(document.querySelectorAll('.mo')).forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b?'true':'false')});$('mFotos').classList.toggle('hidden',entrada!=='fotos');$('mPlanta').classList.toggle('hidden',entrada!=='planta');fail('err1','');podeAnalisar()}});
  function rSalas(){var w=$('salas');w.innerHTML='';salas.forEach(function(sa,i){var el=document.createElement('div');el.className='sala';
    el.innerHTML='<div class="sh"><select aria-label="Tipo de divisão">'+TIPOS_F.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===sa.tipo?' selected':'')+'>'+t[1]+'</option>'}).join('')+'</select><input class="snm" maxlength="30" aria-label="Nome" placeholder="Nome (opcional)" value="'+esc(sa.nome)+'">'+(salas.length>1?'<button class="xs" type="button" aria-label="Remover divisão">✕</button>':'')+'</div>'

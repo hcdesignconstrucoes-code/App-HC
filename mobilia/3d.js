@@ -804,7 +804,7 @@
 
   // ---------- ambiente de cada divisão ----------
   var AMB = {
-    sala: { chao: 'madeira', parede: '#f4f1ec' }, sala_cozinha: { chao: 'madeira', parede: '#f4f1ec' }, quarto_casal: { chao: 'madeira', parede: '#ece4d8' }, quarto: { chao: 'madeira', parede: '#eee8df' },
+    sala: { chao: 'madeira', parede: '#f4f1ec' }, sala_cozinha: { chao: 'madeira', parede: '#f4f1ec' }, estudio: { chao: 'madeira', parede: '#f4f1ec' }, quarto_casal: { chao: 'madeira', parede: '#ece4d8' }, quarto: { chao: 'madeira', parede: '#eee8df' },
     escritorio: { chao: 'madeira', parede: '#edefec' }, hall: { chao: 'madeira', parede: '#f2eee6' }, outro: { chao: 'madeira', parede: '#f2efe9' },
     cozinha: { chao: 'mosaico', parede: '#f7f7f5' }, wc: { chao: 'mosaico', parede: '#f1f3f4' }, lavandaria: { chao: 'mosaico', parede: '#f3f3f1' },
     varanda: { chao: 'exterior', parede: '#e7e0d4', exterior: true }
