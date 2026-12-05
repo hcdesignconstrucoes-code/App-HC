@@ -54,6 +54,7 @@ details.room .bd{padding:0 18px 12px}
 .sum{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}.sum .big{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--blue);line-height:1.1}
 .st{flex:1 1 120px;display:flex;flex-direction:column;justify-content:center;padding:0 4px}.st b{font-size:19px}
 .room{margin-bottom:14px}
+.sfil{display:flex;gap:8px;margin:0 0 8px}.sfil select{flex:1;padding:9px 12px;border-radius:999px;border:1px solid var(--bd);background:#fff;font:600 13px Manrope,system-ui,sans-serif;color:var(--fg)}
 .modo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.mo{border:1.5px solid var(--bd);background:#fff;border-radius:16px;padding:14px;text-align:left;font:700 15px Manrope,system-ui,sans-serif;color:var(--fg);cursor:pointer}.mo small{display:block;font-weight:500;font-size:12px;color:var(--mut);margin-top:3px}.mo.on{border-color:#1f3a32;background:#1f3a32;color:#fff}.mo.on small{color:#ffffffb0}
 .sala{border:1px solid var(--bd);border-radius:16px;padding:14px;margin:0 0 12px;background:#fff}.sala .sh{display:flex;gap:8px;align-items:center;margin-bottom:10px}.sala .sh select{flex:1}.sala .sh input{flex:1.2}.sala .xs{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut);padding:4px 6px}
 .sala .ph{display:flex;gap:8px;flex-wrap:wrap}.sala .ph img{width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)}.sala .ad{width:74px;height:74px;border:1.5px dashed #cfc6b6;border-radius:10px;background:var(--inp);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--mut);cursor:pointer;font-weight:700}.sala .ad b{font-size:22px;line-height:1;color:#c46a45}
@@ -255,6 +256,7 @@ h1{font-size:44px;line-height:1.02}h1 em,.hero b em{color:var(--gold)}
   <button class="hero" id="irPlanta"><i><svg viewBox="0 0 24 24" fill="none" stroke="#EED474" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></i><div><b>Decorar a minha casa</b><span>Basta fotos das divisões (ou a planta, se tiver). Recebe a planta 2D com mobília e decoração, o preço final e o PDF.</span><br><em>Começar →</em></div></button>
   <div class="cathead"><h2>Catálogo</h2><input id="busca" type="search" placeholder="Procurar (ex.: sofá bouclé, mesa redonda)" aria-label="Procurar no catálogo"></div>
   <div class="chips" id="chips"></div>
+  <div class="sfil"><select id="fPreco" aria-label="Preço máximo"><option value="">Qualquer preço</option><option value="200">Até 200 €</option><option value="400">Até 400 €</option><option value="700">Até 700 €</option><option value="1000">Até 1000 €</option></select><select id="fOrd" aria-label="Ordenar"><option value="rel">Mais relevantes</option><option value="pa">Preço: mais baixo</option><option value="pd">Preço: mais alto</option></select></div>
   <div class="note" id="nRes" style="margin:0 2px 8px"></div>
   <div class="grid" id="grid"></div>
   <p class="note" style="margin:14px 4px">Toque num móvel para ver o 3D, as medidas e o preço. Toque em ♡ para o juntar à sua lista.</p>
@@ -408,11 +410,59 @@ h1{font-size:44px;line-height:1.02}h1 em,.hero b em{color:var(--gold)}
  function ver3d(pi){var p=plans[pi],its=p.items.filter(function(it,i){return !off[pid(p,i)]}).map(function(it){if(it.id!=='cadeira_ext')return it;var o={};for(var k in it)o[k]=it[k];var t=p.items.filter(function(q){return q.id==='varanda'})[0];if(t&&t.m)o.m=null,o.cor=(modeloPorId(t.m)||{}).cor;return o});p.d.acab=p.acab;window.MOB3D.abrir(p.d,its,function(it){if(it.id==='cadeira_ext')return {cat:'cadeira_ext',cor:it.cor||'#a87a4f'};return modeloDe(it)})}
  function img3d(el,m){if(!window.MOB3D)return;window.MOB3D.miniatura(m,320).then(function(u){if(u&&el.isConnected){el.src=u;el.classList.add('ok')}})}
  var obs=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){obs.unobserve(e.target);var m=modeloPorId(e.target.dataset.id);if(m)img3d(e.target,m)}})},{rootMargin:'300px'}):null;
- function lista(){var q=busca.trim().toLowerCase();if(q)return (DATA.itens||[]).filter(function(i){return !i.oculto&&+i.custo>0&&(i.nome+' '+(CATN[i.cat]||'')).toLowerCase().indexOf(q)>=0}).map(enr);return modelos(catSel)}
+
+ // ---------- pesquisa inteligente do catálogo ----------
+ function semAc(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9€<>.,\s-]/g,' ')}
+ function raiz(w){if(w.length>4&&/oes$/.test(w))return w.slice(0,-3)+'ao';if(w.length>4&&/aes$/.test(w))return w.slice(0,-3)+'ao';if(w.length>4&&/(ais)$/.test(w))return w.slice(0,-2)+'l';if(w.length>4&&/eis$/.test(w))return w.slice(0,-3)+'el';if(w.length>3&&/[aeiou]s$/.test(w))return w.slice(0,-1);if(w.length>4&&/es$/.test(w))return w.slice(0,-2);return w}
+ var SIN_CAT={sofa:['sofa','sofas','chaise'],sofa_canto:['canto','chaise','modular','sofa'],cadeirao:['cadeirao','poltrona','maple','bergere','giratoria'],puff:['puff','pufe','pouf','banqueta'],mesa:['centro','cafe'],mesa_apoio:['apoio','auxiliar','lateral'],movel_tv:['tv','televisao','televisor'],tapete:['tapete','carpete','alcatifa'],candeeiro:['candeeiro','luminaria','lampada','luz','abajur'],mesa_jantar:['jantar','refeicao','refeicoes','comer'],cadeira:['cadeira','cadeiras'],banco_bar:['alto','bar','banqueta','balcao'],aparador:['aparador','buffet','bufete'],estante:['estante','prateleira','livreiro','biblioteca'],cama:['cama','casal','160','150','140'],cama_solteiro:['solteiro','individual','90','criança'],cabeceira:['cabeceira','mesinha','criado'],comoda:['comoda','gaveteiro','gavetas'],roupeiro:['roupeiro','armario','guarda','closet'],secretaria:['secretaria','escritorio','estudo','computador'],cadeira_escritorio:['escritorio','gaming','rodas'],consola:['consola','entrada','hall'],sapateira:['sapateira','sapatos'],espelho:['espelho'],banco:['banco','bench'],varanda:['varanda','exterior','jardim','terraco']};
+ var SIN={bege:['bege','creme','areia','natural','cru','marfim','arena','trigo','linho'],branco:['branco','branca','neve','off'],cinza:['cinza','cinzento','grafite','antracite','gris','pedra'],preto:['preto','preta','negro','negra'],verde:['verde','salvia','oliva','militar','army'],azul:['azul','marinho','petroleo'],castanho:['castanho','marrom','chocolate','camel','caramelo','tabaco','latte','cafe'],terracota:['terracota','tijolo','telha','laranja','ferrugem','mostarda'],rosa:['rosa','rosado'],amarelo:['amarelo','mostarda'],dourado:['dourado','latao','ouro'],
+  madeira:['madeira','carvalho','nogueira','acacia','manga','mangueira','freixo','pinho','teca','faia','olmo','mindi','seringueira','bambu'],carvalho:['carvalho'],nogueira:['nogueira'],bouclé:['boucle','borrego','ovelha','caracol'],boucle:['boucle','borrego','ovelha'],linho:['linho'],veludo:['veludo','bombazina'],chenille:['chenille'],pele:['pele','couro','sintetica','napa'],couro:['couro','pele'],metal:['metal','aco','ferro','inox','metalico'],vidro:['vidro','cristal'],marmore:['marmore','travertino','pedra'],travertino:['travertino'],rattan:['rattan','vime','junco','cana'],cimento:['cimento','betao','microcimento'],tecido:['tecido','estofado','estofada'],juta:['juta','sisal','fibra'],la:['la','wool'],algodao:['algodao'],redonda:['redonda','redondo','circular','o'],redondo:['redonda','redondo','circular'],oval:['oval'],retangular:['retangular','rectangular'],quadrada:['quadrada','quadrado'],extensivel:['extensivel','extensível'],claro:['claro','clara'],escuro:['escuro','escura']};
+ var STOP={de:1,da:1,do:1,das:1,dos:1,em:1,com:1,para:1,a:1,o:1,e:1,um:1,uma:1,as:1,os:1,que:1,quero:1,procuro:1,mesa:0,cm:1,eur:1};
+ var IDX=null;function indice(){if(IDX&&IDX.n===(DATA.itens||[]).length)return IDX;var L={};(DATA.itens||[]).forEach(function(i){var m=enr(i),t=semAc([m.nome,m.desc||'',CATN[m.cat]||'',(SIN_CAT[m.cat]||[]).join(' '),(m.cores||[]).join(' '),m.pes||'',m.mat||'',m.tec||'',m.forma||''].join(' '));L[i.id]={t:t,ws:t.split(/\s+/).filter(Boolean).map(raiz),nome:semAc(m.nome)}});return (IDX={n:(DATA.itens||[]).length,L:L})}
+ function lev1(a,b){if(a.length===b.length){var d=[];for(var k=0;k<a.length;k++)if(a[k]!==b[k])d.push(k);if(d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]])return true}if(Math.abs(a.length-b.length)>1)return false;var i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
+ function lerPesquisa(q){var t=semAc(q),o={max:null,min:null,larg:null,pessoas:null,lug:null,tok:[],cat:null,txt:[]};
+  t=t.replace(/(ate|max|maximo|menos de|abaixo de|<)\s*(\d{2,5})\s*(€|euros?)?/g,function(_,a,n){o.max=+n;o.txt.push('até '+n+' €');return ' '});
+  t=t.replace(/(mais de|acima de|minimo|>)\s*(\d{2,5})\s*(€|euros?)?/g,function(_,a,n){o.min=+n;o.txt.push('mais de '+n+' €');return ' '});
+  t=t.replace(/(\d{2,5})\s*(€|euros?)/g,function(_,n){o.max=+n;o.txt.push('até '+n+' €');return ' '});
+  t=t.replace(/(\d)\s*(pessoas|lugares sentados)/g,function(_,n){o.pessoas=+n;o.txt.push(n+' pessoas');return ' '});
+  t=t.replace(/(\d)\s*lugar(es)?/g,function(_,n){o.lug=+n;o.txt.push(n+' lugares');return ' '});
+  t=t.replace(/(\d{2,3})\s*(x\s*\d{2,3})?\s*cm/g,function(_,n){o.larg=+n;o.txt.push(n+' cm');return ' '});
+  t=t.replace(/\b(cama)\s+(1[2-8]0|90)\b/g,function(_,a,n){o.larg=+n;o.txt.push(n+' cm');return ' '+a+' '});
+  t=t.replace(/mesa\s+de\s+centro/g,' centro ').replace(/mesa\s+de\s+(jantar|refeic\w*)/g,' jantar ').replace(/mesa\s+de\s+(apoio|cabeceira)/g,' $1 ').replace(/banco\s+alto/g,' alto ').replace(/sofa[\s-]*cama/g,' sofacama ').replace(/movel\s+(de\s+)?tv/g,' tv ');
+  t.split(/\s+/).forEach(function(w){if(!w||STOP[w]||w.length<2&&w!=='o')return;o.tok.push(raiz(w))});
+  // categoria pedida (para dar prioridade)
+  Object.keys(SIN_CAT).forEach(function(k){if(o.cat)return;if(o.tok.some(function(w){return SIN_CAT[k].indexOf(w)>=0&&['sofa','canto','alto','escritorio','centro','apoio'].indexOf(w)<0}))o.cat=k});
+  if(!o.cat)o.tok.forEach(function(w,ix){if(o.cat||w.length<4)return;Object.keys(SIN_CAT).forEach(function(k){if(!o.cat&&SIN_CAT[k].some(function(z){return z.length>=4&&lev1(z,w)})){o.cat=k;o.tok[ix]=SIN_CAT[k][0]}})});
+  if(!o.cat&&o.tok.indexOf('centro')>=0)o.cat='mesa';if(!o.cat&&o.tok.indexOf('apoio')>=0)o.cat='mesa_apoio';if(!o.cat&&o.tok.indexOf('sofa')>=0)o.cat='sofa';if(!o.cat&&o.tok.indexOf('alto')>=0)o.cat='banco_bar';
+  return o}
+ function pesquisa(q,o0){var o=o0||lerPesquisa(q),I=indice(),R=[];
+  (DATA.itens||[]).forEach(function(i){if(i.oculto||!(+i.custo>0))return;var m=enr(i),x=I.L[i.id],sc=0,ok=true,p=precoCli(m);
+   if(o.max&&p>o.max)return;if(o.min&&p<o.min)return;
+   if(o.larg){var w=Math.max(+m.w,+m.d)>0?(m.cat==='cama'||m.cat==='cama_solteiro'?+m.w-10:Math.max(+m.w,+m.d)):0;if(!w||Math.abs(w-o.larg)>Math.max(15,o.larg*0.15))return;sc+=2}
+   if(o.lug){var mm=x.t.match(/(\d)\s*lugar/);if(!mm||+mm[1]!==o.lug)return;sc+=2}
+   if(o.pessoas){if(m.cat!=='mesa_jantar')return;var len=Math.max(+m.w,+m.d),cab=Math.floor(len/60)*2+(len>=160?2:0);if(cab<o.pessoas)return;sc+=2}
+   o.tok.forEach(function(w){if(!ok)return;if(w==='sofacama'){if(/cama/.test(x.t)&&/sofa/.test(x.t)){sc+=5;return}ok=false;return}
+    var alts=[w].concat(SIN[w]||[]),hit=0;
+    alts.forEach(function(a){if(hit)return;if(x.ws.indexOf(a)>=0||x.t.indexOf(a)>=0&&a.length>=4)hit=x.nome.indexOf(a)>=0?3:2});
+    if(!hit&&w.length>=4&&x.ws.some(function(z){return z.length>=4&&lev1(z,w)}))hit=1;if(!hit&&w.length>=4&&Object.keys(SIN_CAT).some(function(k){return k===i.cat&&SIN_CAT[k].some(function(z){return z.length>=4&&lev1(z,w)})}))hit=2;
+    if(!hit&&(SIN_CAT[i.cat]||[]).indexOf(w)>=0)hit=3;
+    if(hit)sc+=hit;else ok=false});
+   if(!ok)return;if(o.cat){if(i.cat===o.cat)sc+=4;else if(!(o.cat==='sofa'&&i.cat==='sofa_canto'))sc-=1}
+   R.push({m:m,sc:sc,p:p})});
+  if(!R.length&&!o0&&o.tok.length){var MAD=['carvalho','nogueira','acacia','manga','mangueira','freixo','pinho','teca','faia'],o2=JSON.parse(JSON.stringify(o)),mud=false;
+   o2.tok=o2.tok.map(function(w){if(MAD.indexOf(w)>=0){mud=true;return 'madeira'}if(w==='travertino'){mud=true;return 'marmore'}return w});
+   if(mud){var r2=pesquisa(q,o2);if(r2.R.length){r2.o.aviso='Não há exatamente isso; mostramos o mais parecido.';return r2}}
+   var cat=o.cat,extra=o.tok.filter(function(w){return !(SIN_CAT[cat]||[]).some(function(z){return z===w})});
+   for(var k=extra.length-1;k>=0;k--){var o3=JSON.parse(JSON.stringify(o));o3.tok=o3.tok.filter(function(w){return w!==extra[k]});if(!o3.tok.length&&!cat)continue;var r3=pesquisa(q,o3);if(r3.R.length){r3.o.aviso='Sem resultados para "'+extra[k]+'"; mostramos o mais parecido.';return r3}}}
+  return {o:o,R:R}}
+ var ULTP=null;function lista(){var q=busca.trim(),fp=+($('fPreco')||{}).value||0,fo=($('fOrd')||{}).value||'rel',L;ULTP=null;
+  if(q){var r=pesquisa(q);ULTP=r.o;L=r.R}else L=modelos(catSel).map(function(m){return {m:m,sc:0,p:precoCli(m)}});
+  if(fp)L=L.filter(function(x){return x.p<=fp});
+  L.sort(function(a,b){return fo==='pa'?a.p-b.p:fo==='pd'?b.p-a.p:(b.sc-a.sc)||(a.p-b.p)});return L.map(function(x){return x.m})}
  function rCat(){var ch=$('chips');ch.innerHTML=Object.keys(CATN).filter(function(k){return modelos(k).length}).map(function(k){return '<button class="chip'+(k===catSel&&!busca?' on':'')+'" data-k="'+k+'">'+CATN[k]+' <span>'+modelos(k).length+'</span></button>'}).join('');
   [].slice.call(ch.children).forEach(function(b){b.onclick=function(){catSel=b.dataset.k;busca='';$('busca').value='';rCat()}});
-  var L=lista();$('nRes').textContent=L.length+(L.length===1?' móvel':' móveis')+(busca?' encontrados':' em '+CATN[catSel]);
-  $('grid').innerHTML=L.length?L.map(function(m){return '<button class="pc" data-id="'+m.id+'"><div class="im"><img data-id="'+m.id+'" alt="'+esc(m.nome)+'" src="mobilia/img/'+(m.cat==='sofa_canto'?'sofa':m.cat)+'.webp" class="ph"><span class="fav'+(favs[m.id]?' on':'')+'" data-f="'+m.id+'" role="button" aria-label="Juntar à lista">'+(favs[m.id]?'♥':'♡')+'</span></div><div class="tx"><div class="n">'+esc(m.nome)+'</div><div class="m">'+medidas(m)+'</div><div class="ver">Ver detalhes</div></div></button>'}).join(''):'<p class="empty">Nenhum móvel encontrado.</p>';
+  var L=lista(),ent=ULTP?[ULTP.cat?CATN[ULTP.cat]:''].concat(ULTP.tok.filter(function(w){return !(SIN_CAT[ULTP.cat]||[]).some(function(z){return z===w})&&w!=='sofacama'&&!['centro','apoio','jantar','alto','tv'].some(function(z){return z===w})}),ULTP.txt).filter(Boolean):[];$('nRes').textContent=L.length+(L.length===1?' móvel':' móveis')+(busca?(L.length===1?' encontrado':' encontrados')+(ent.length?' · '+ent.join(' · '):''):' em '+CATN[catSel])+(ULTP&&ULTP.aviso?' — '+ULTP.aviso:'');
+  $('grid').innerHTML=L.length?L.map(function(m){return '<button class="pc" data-id="'+m.id+'"><div class="im"><img data-id="'+m.id+'" alt="'+esc(m.nome)+'" src="mobilia/img/'+(m.cat==='sofa_canto'?'sofa':m.cat)+'.webp" class="ph"><span class="fav'+(favs[m.id]?' on':'')+'" data-f="'+m.id+'" role="button" aria-label="Juntar à lista">'+(favs[m.id]?'♥':'♡')+'</span></div><div class="tx"><div class="n">'+esc(m.nome)+'</div><div class="m">'+medidas(m)+'</div><div class="ver">Ver detalhes</div></div></button>'}).join(''):'<p class="empty">Nenhum móvel encontrado. Experimente, por exemplo: <b>sofá bege</b>, <b>mesa redonda madeira</b>, <b>cama 160</b>, <b>cadeirão bouclé até 400€</b>.</p>';
   [].slice.call($('grid').querySelectorAll('img[data-id]')).forEach(function(im){if(obs)obs.observe(im);else img3d(im,modeloPorId(im.dataset.id))});
   [].slice.call($('grid').querySelectorAll('.pc')).forEach(function(b){b.onclick=function(e){if(e.target.dataset.f){var id=e.target.dataset.f;if(favs[id])delete favs[id];else favs[id]=1;rCat();return}abrirFicha(b.dataset.id)}});
   var F=Object.keys(favs).map(modeloPorId).filter(Boolean),t=F.reduce(function(s,m){return s+precoCli(m)},0);$('favBar').classList.toggle('hidden',!F.length);$('favN').textContent=F.length+(F.length===1?' móvel na lista':' móveis na lista');$('favT').textContent=eur(t)}
@@ -641,7 +691,7 @@ h1{font-size:44px;line-height:1.02}h1 em,.hero b em{color:var(--gold)}
   $('pdf').onclick=gerarPdf;$('back2').onclick=function(){show(2)};$('stTot').textContent=eur(c.tot);$('quero').disabled=!c.mob;$('pdf').disabled=!c.mob}
  $('quero').onclick=function(){modo='planta';show(4)};$('back3').onclick=function(){show(modo==='fav'?0:3)};
 
- $('irPlanta').onclick=function(){show(1)};$('busca').oninput=function(){busca=this.value;rCat()};if(window.MOB3D)window.MOB3D.libs();$('voltarCat').onclick=function(){show(0)};$('favPedir').onclick=function(){modo='fav';show(4)};
+ $('irPlanta').onclick=function(){show(1)};$('busca').oninput=function(){busca=this.value;rCat()};$('fPreco').onchange=rCat;$('fOrd').onchange=rCat;if(window.MOB3D)window.MOB3D.libs();$('voltarCat').onclick=function(){show(0)};$('favPedir').onclick=function(){modo='fav';show(4)};
  setTimeout(rCat,0);
  // ---------- PDF ----------
  function loadJsPdf(){return new Promise(function(ok,ko){if(window.jspdf)return ok(window.jspdf.jsPDF);var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=function(){ok(window.jspdf.jsPDF)};s.onerror=ko;document.head.appendChild(s)})}
