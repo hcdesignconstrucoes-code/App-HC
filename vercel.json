@@ -13,5 +13,17 @@
     "api/mobilia.js": {
       "maxDuration": 300
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/mobilia",
+      "destination": "/morada",
+      "permanent": false
+    },
+    {
+      "source": "/mobilia.html",
+      "destination": "/morada",
+      "permanent": false
+    }
+  ]
 }

@@ -2461,11 +2461,11 @@ function Cofre({blob,setBlob,cfg}){
   <${SortList} cls=${'space-y-2'} items=${rows} k=${it=>it.id} onReorder=${a=>commit(reorderSub(items,x=>x.id,a.map(x=>x.id)))} render=${it=>html`<${CfItem} key=${it.id} it=${it} upd=${upd} del=${del} cfg=${cfg}/>`}/>
   ${!rows.length&&html`<div className="text-sm mut text-center py-6">${items.length?'Nada encontrado.':'O cofre está vazio. Carrega em "Novo" para guardar a primeira palavra-passe ou cartão.'}</div>`}</div>`}
 
-const KEYS=['dash','obras','orc','fat','mob','pedidos','fixas','tar','base','cofre'];
+const KEYS=['dash','obras','orc','fat','pedidos','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-04d';
+const APP_VER='2026-12-05a';
 function NovaVersao(){const [nova,setNova]=useState(false);
- useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
+ useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='2026-12-05a']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;
  return html`<button onClick=${()=>location.reload()} style=${{position:'fixed',left:'50%',transform:'translateX(-50%)',bottom:86,zIndex:9999,background:'var(--blue)',color:'#fff',border:'none',borderRadius:999,padding:'10px 18px',fontWeight:700,boxShadow:'0 6px 20px rgba(0,0,0,.25)'}}>Há uma versão nova da app · Atualizar</button>`}
 function App(){

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel · Morada</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f3a32">
+<link rel="icon" type="image/png" href="/morada/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/morada/base-painel.js"></script>
+<style>
+:root{--bg:#f1efe9;--card:#fff;--fg:#1d2a25;--ink:#1f3a32;--mut:#6c736d;--bd:#e0ddd3;--inp:#f8f7f3;--clay:#c46a45;--ok:#2f7a4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.top{position:sticky;top:0;z-index:5;background:rgba(241,239,233,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+.top .in{max-width:1100px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.top img{width:36px;height:36px;border-radius:50%}.top .n{font-size:24px;line-height:1}.top .s{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.tabs{display:flex;gap:4px;margin-left:auto}.tab{border:0;background:transparent;padding:9px 14px;border-radius:10px;font:600 14px Manrope;color:var(--mut);cursor:pointer}.tab.on{background:var(--ink);color:#fff}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 18px 80px}
+h1{font-size:38px;margin:0 0 4px}.lead{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;box-shadow:0 1px 2px rgba(31,58,50,.04),0 10px 28px rgba(31,58,50,.05)}
+input,select,textarea{font:inherit;color:inherit;background:var(--inp);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--clay);box-shadow:0 0 0 3px rgba(196,106,69,.14)}
+.btn{border:0;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font:700 14px Manrope;cursor:pointer}.btn2{border:1px solid var(--bd);background:#fff;border-radius:12px;padding:9px 14px;font:600 13px Manrope;cursor:pointer;color:var(--fg)}
+.mut{color:var(--mut)}.err{color:#b42318;font-size:13px;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.kpi{padding:16px}.kpi b{display:block;font-family:'Instrument Serif',serif;font-weight:400;font-size:30px;line-height:1.1}.kpi span{font-size:12px;color:var(--mut)}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.tabs{margin-left:0;width:100%;overflow:auto}.top .in{flex-wrap:wrap}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.chip{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:7px 12px;font:600 13px Manrope;cursor:pointer;color:var(--fg)}.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}.chip i{font-style:normal;opacity:.55;margin-left:4px}
+.row{display:grid;grid-template-columns:1fr 70px 70px 70px 90px 80px 110px 92px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}
+.row.h{border-top:0;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:700;padding-top:0}
+.row input{padding:7px 8px;text-align:right}.row .nm input{text-align:left}.row .pr{font-family:'Instrument Serif',serif;font-size:20px;text-align:right}
+.ic{border:0;background:none;cursor:pointer;font-size:16px;padding:4px;color:var(--fg)}.ic.off{opacity:.25}
+.row.oc{opacity:.5}
+@media(max-width:860px){.row{grid-template-columns:1fr 1fr 1fr;row-gap:6px}.row.h{display:none}.row .nm{grid-column:1/-1}.row label{font-size:11px;color:var(--mut)}}
+.ped{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:16px 0;border-top:1px solid var(--bd)}.ped:first-child{border-top:0}
+.ped h3{margin:0;font-family:'Instrument Serif',serif;font-weight:400;font-size:24px}.ped .meta{font-size:13px;color:var(--mut)}
+.ped pre{white-space:pre-wrap;font:13px/1.5 Manrope;background:var(--inp);border-radius:12px;padding:12px;margin:8px 0 0;max-height:260px;overflow:auto}
+.est{border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;color:#fff;display:inline-block}
+.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fotos img{height:90px;border-radius:10px;border:1px solid var(--bd)}
+.login{max-width:400px;margin:10vh auto;padding:28px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:700px){.g3{grid-template-columns:1fr}}
+.save{position:fixed;right:16px;bottom:16px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;opacity:0;transition:opacity .25s}.save.on{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><img src="/morada/icon-192.png" alt=""><div><div class="n serif">Morada</div><div class="s">Painel</div></div>
+ <div class="tabs hidden" id="tabs"><button class="tab on" data-t="ped">Pedidos</button><button class="tab" data-t="cat">Catálogo e preços</button><button class="tab" data-t="def">Definições</button><button class="tab" id="sair">Sair</button></div></div></div>
+
+<div class="card login hidden" id="login">
+ <h1 class="serif">Entrar</h1><p class="lead">Use a mesma conta da app HC.</p>
+ <input id="em" type="email" placeholder="Email" autocomplete="username"><div style="height:10px"></div>
+ <input id="pw" type="password" placeholder="Palavra-passe" autocomplete="current-password"><div style="height:14px"></div>
+ <button class="btn" id="entrar" style="width:100%">Entrar</button><div class="err" id="lerr"></div>
+</div>
+
+<div class="wrap hidden" id="app">
+ <section id="v-ped">
+  <h1 class="serif">Pedidos</h1><p class="lead">Propostas e listas enviadas pelos clientes no site da Morada.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="chips" id="fped"></div>
+  <div class="card"><div id="peds" class="mut">A carregar…</div></div>
+ </section>
+ <section id="v-cat" class="hidden">
+  <h1 class="serif">Catálogo e preços</h1><p class="lead">O preço que o cliente vê = compra × (1 + margem). Margem vazia usa a margem geral. ⭐ é o modelo escolhido primeiro; 👁 esconde do site.</p>
+  <input id="busca" placeholder="Procurar por nome…" style="margin-bottom:12px;background:#fff">
+  <div class="chips" id="cats"></div>
+  <div class="card"><div class="row h"><div>Móvel</div><div>Larg.</div><div>Prof.</div><div>Alt.</div><div>Compra €</div><div>Margem %</div><div style="text-align:right">Cliente paga</div><div></div></div><div id="lista"></div>
+   <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" id="novo">+ Adicionar móvel</button></div></div>
+ </section>
+ <section id="v-def" class="hidden">
+  <h1 class="serif">Definições</h1><p class="lead">Valores usados em todas as propostas.</p>
+  <div class="card"><div class="g3">
+   <label>Margem geral (%)<input id="d-margem" inputmode="decimal"></label>
+   <label>Montagem (% da mobília)<input id="d-mont" inputmode="decimal"></label>
+   <label>Montagem mínima (€)<input id="d-montmin" inputmode="decimal"></label>
+  </div><p class="mut" style="font-size:13px;margin:14px 0 0">Site para os clientes: <a href="/morada" target="_blank" style="color:var(--clay)">/morada</a></p></div>
+ </section>
+</div>
+<div class="save" id="save">Guardado</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var CFG=window.HC_CONFIG||{},sb=window.supabase&&CFG.SUPABASE_URL?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null,user=null;
+var CATS=[['sofa','Sofás'],['sofa_canto','Sofás de canto'],['cadeirao','Cadeirões'],['puff','Puffs'],['mesa','Mesas de centro'],['mesa_apoio','Mesas de apoio'],['movel_tv','Móveis de TV'],['tapete','Tapetes'],['candeeiro','Candeeiros'],['mesa_jantar','Mesas de jantar'],['cadeira','Cadeiras'],['banco_bar','Bancos altos'],['aparador','Aparadores'],['estante','Estantes'],['cama','Camas de casal'],['cama_solteiro','Camas de solteiro'],['cabeceira','Mesas de cabeceira'],['comoda','Cómodas'],['roupeiro','Roupeiros'],['secretaria','Secretárias'],['cadeira_escritorio','Cadeiras de escritório'],['consola','Consolas'],['sapateira','Sapateiras'],['espelho','Espelhos'],['banco','Bancos'],['varanda','Varanda']];
+var EST=[['novo','Novo','#1f3a32'],['contactado','Contactado','#7c5cc4'],['visita','Visita marcada','#c27c0e'],['orcamento','Orçamento enviado','#0e7490'],['ganho','Ganho','#2f7a4f'],['perdido','Perdido','#8a8f8a']];
+var B=window.MOB_BASE_P||{itens:[]},D=null,cat='sofa',fp='abertos',PEDS=[];
+var eur=function(v){return (Math.round(v*100)/100).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'};
+var nf=function(v){var x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:''};
+var esc=function(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+// ---------- sessão ----------
+async function inicio(){if(!sb){$('login').classList.remove('hidden');$('lerr').textContent='Configuração em falta.';return}
+ var r=await sb.auth.getSession();user=r.data&&r.data.session&&r.data.session.user;if(!user){$('login').classList.remove('hidden');return}
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');$('tabs').classList.remove('hidden');await carregar()}
+$('entrar').onclick=async function(){$('lerr').textContent='';var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(r.error){$('lerr').textContent='Email ou palavra-passe errados.';return}inicio()};
+$('pw').onkeydown=function(e){if(e.key==='Enter')$('entrar').click()};
+$('sair').onclick=async function(){await sb.auth.signOut();location.reload()};
+[].forEach.call(document.querySelectorAll('.tab[data-t]'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('.tab[data-t]'),function(x){x.classList.toggle('on',x===b)});['ped','cat','def'].forEach(function(t){$('v-'+t).classList.toggle('hidden',t!==b.dataset.t)})}});
+// ---------- dados ----------
+function junta(x){x=x&&Array.isArray(x.itens)?JSON.parse(JSON.stringify(x)):JSON.parse(JSON.stringify(B));var fo={};(B.fora||[]).forEach(function(i){fo[i]=1});x.itens=x.itens.filter(function(i){return !fo[i.id]});
+ var ids={},cats={};x.itens.forEach(function(i){ids[i.id]=1;cats[i.cat]=1});var sv=+x.v||1;
+ if(sv<(+B.v||1)){B.itens.forEach(function(i){if(!ids[i.id]&&((+i.desde||1)>sv||!cats[i.cat]))x.itens.push(JSON.parse(JSON.stringify(i)))});x.v=B.v}
+ var RP=/\/\d+-[^/]*\.html/,bu={};B.itens.forEach(function(i){if(RP.test(i.url||''))bu[i.id]=i.url});x.itens.forEach(function(i){if(bu[i.id]&&!RP.test(i.url||''))i.url=bu[i.id]});
+ ['margem','montPct','montMin'].forEach(function(k){if(x[k]==null&&B[k]!=null)x[k]=B[k]});return x}
+async function carregar(){var r=await sb.from('app_data').select('value').eq('key','mobcat-hc1').limit(1);var v=r.data&&r.data[0]&&r.data[0].value;if(typeof v==='string')try{v=JSON.parse(v)}catch(e){v=null}
+ D=junta(v);rCats();rLista();rDef();await pedidos()}
+var tSave=null;function guarda(){clearTimeout(tSave);tSave=setTimeout(async function(){var r=await sb.from('app_data').upsert({user_id:user.id,key:'mobcat-hc1',value:D,updated_at:new Date().toISOString()});var s=$('save');s.textContent=r.error?'Erro a guardar':'Guardado';s.classList.add('on');setTimeout(function(){s.classList.remove('on')},1400)},700)}
+// ---------- catálogo ----------
+var mg=function(i){return i.margem===''||i.margem==null||isNaN(+i.margem)?(+D.margem||0):+i.margem};
+var pc=function(i){return Math.round((+i.custo||0)*(1+mg(i)/100))};
+function rCats(){$('cats').innerHTML=CATS.map(function(c){var n=D.itens.filter(function(i){return i.cat===c[0]}).length;return '<button class="chip'+(c[0]===cat?' on':'')+'" data-c="'+c[0]+'">'+c[1]+'<i>'+n+'</i></button>'}).join('');
+ [].forEach.call($('cats').children,function(b){b.onclick=function(){cat=b.dataset.c;$('busca').value='';rCats();rLista()}})}
+function rLista(){var q=$('busca').value.trim().toLowerCase(),es=(D.escolha||{})[cat];
+ var L=D.itens.filter(function(i){return q?((i.nome||'').toLowerCase().indexOf(q)>=0):i.cat===cat});
+ $('lista').innerHTML=L.map(function(i){var e=(D.escolha||{})[i.cat]===i.id;return '<div class="row'+(i.oculto?' oc':'')+'" data-id="'+i.id+'"><div class="nm"><input data-k="nome" value="'+esc(i.nome)+'"></div>'+
+  '<label><input data-k="w" inputmode="decimal" value="'+esc(i.w)+'"></label><label><input data-k="d" inputmode="decimal" value="'+esc(i.d)+'"></label><label><input data-k="h" inputmode="decimal" value="'+esc(i.h==null?'':i.h)+'"></label>'+
+  '<label><input data-k="custo" inputmode="decimal" value="'+esc(i.custo)+'"></label><label><input data-k="margem" inputmode="decimal" placeholder="'+(D.margem||0)+'" value="'+esc(i.margem==null?'':i.margem)+'"></label>'+
+  '<div class="pr">'+eur(pc(i))+'</div><div style="text-align:right;white-space:nowrap"><button class="ic'+(e?'':' off')+'" data-a="est" title="Escolhido primeiro">⭐</button><button class="ic'+(i.oculto?' off':'')+'" data-a="ver" title="Mostrar/esconder no site">👁</button>'+(i.url?'<a class="ic" href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer" title="Ver no fornecedor">↗</a>':'')+'</div></div>'}).join('')||'<p class="mut">Nada encontrado.</p>';
+ [].forEach.call($('lista').querySelectorAll('.row'),function(r){var id=r.dataset.id,it=D.itens.find(function(x){return x.id===id});
+  [].forEach.call(r.querySelectorAll('input'),function(inp){inp.oninput=function(){var k=inp.dataset.k;it[k]=k==='nome'?inp.value:(k==='margem'&&inp.value===''?'':nf(inp.value));r.querySelector('.pr').textContent=eur(pc(it));guarda()}});
+  r.querySelector('[data-a="est"]').onclick=function(){D.escolha=D.escolha||{};D.escolha[it.cat]=it.id;guarda();rLista()};
+  r.querySelector('[data-a="ver"]').onclick=function(){it.oculto=!it.oculto;guarda();rLista()}})}
+$('busca').oninput=rLista;
+$('novo').onclick=function(){D.itens.push({id:'m'+Date.now().toString(36),cat:cat,nome:'Novo móvel',w:100,d:50,h:80,custo:0,url:''});guarda();rCats();rLista()};
+function rDef(){[['d-margem','margem'],['d-mont','montPct'],['d-montmin','montMin']].forEach(function(p){var e=$(p[0]);e.value=D[p[1]]==null?'':D[p[1]];e.oninput=function(){D[p[1]]=nf(e.value);guarda();rLista()}})}
+// ---------- pedidos ----------
+async function pedidos(){var r=await sb.from('pedidos').select('*').like('tipo','Mobília%').order('created_at',{ascending:false}).limit(300);
+ if(r.error){$('peds').textContent='Não foi possível carregar os pedidos.';return}PEDS=r.data||[];rPed()}
+function rPed(){var ab=PEDS.filter(function(p){return ['ganho','perdido'].indexOf(p.estado)<0});var ga=PEDS.filter(function(p){return p.estado==='ganho'});
+ var tot=function(p){var m=String(p.descricao||'').match(/Total[^0-9]*([\d\s.]+,\d{2})/);return m?parseFloat(m[1].replace(/[\s.]/g,'').replace(',','.')):0};
+ $('kpis').innerHTML=[['Novos',PEDS.filter(function(p){return (p.estado||'novo')==='novo'}).length],['Em aberto',ab.length],['Ganhos',ga.length],['Valor em aberto',eur(ab.reduce(function(s,p){return s+tot(p)},0))]].map(function(k){return '<div class="card kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('');
+ var F=[['abertos','Em aberto'],['todos','Todos']].concat(EST.map(function(e){return [e[0],e[1]]}));
+ $('fped').innerHTML=F.map(function(f){return '<button class="chip'+(f[0]===fp?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('');
+ [].forEach.call($('fped').children,function(b){b.onclick=function(){fp=b.dataset.f;rPed()}});
+ var L=PEDS.filter(function(p){var e=p.estado||'novo';return fp==='todos'||(fp==='abertos'?['ganho','perdido'].indexOf(e)<0:e===fp)});
+ $('peds').innerHTML=L.length?L.map(function(p){var e=EST.find(function(x){return x[0]===(p.estado||'novo')})||EST[0],d=new Date(p.created_at);
+  return '<div class="ped" data-id="'+p.id+'"><div><h3>'+esc(p.nome||'Sem nome')+'</h3><div class="meta">'+d.toLocaleDateString('pt-PT')+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+' · '+esc(p.tipo)+(p.morada?' · '+esc(p.morada):'')+'</div>'+
+   '<div class="meta" style="margin-top:4px">'+(p.telefone?'<a href="tel:'+esc(p.telefone)+'" style="color:var(--clay)">'+esc(p.telefone)+'</a>':'')+(p.email?' · <a href="mailto:'+esc(p.email)+'" style="color:var(--clay)">'+esc(p.email)+'</a>':'')+'</div>'+
+   '<details><summary class="mut" style="cursor:pointer;margin-top:6px;font-size:13px">Ver proposta</summary><pre>'+esc(p.descricao||'')+'</pre><div class="fotos" data-f="'+esc(JSON.stringify(p.fotos||[]))+'"></div></details></div>'+
+   '<div><span class="est" style="background:'+e[2]+'">'+e[1]+'</span><select data-a="est" style="margin-top:8px;width:auto">'+EST.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===(p.estado||'novo')?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div></div>'}).join(''):'<p class="mut">Ainda não há pedidos aqui.</p>';
+ [].forEach.call($('peds').querySelectorAll('.ped'),function(el){var id=el.dataset.id;
+  el.querySelector('select').onchange=async function(){var v=this.value;var p=PEDS.find(function(x){return String(x.id)===id});p.estado=v;await sb.from('pedidos').update({estado:v}).eq('id',p.id);rPed()};
+  el.querySelector('details').ontoggle=async function(){var f=el.querySelector('.fotos');if(!this.open||f.dataset.ok)return;f.dataset.ok=1;var L=JSON.parse(f.dataset.f||'[]');if(!L.length)return;var r=await sb.storage.from('pedidos').createSignedUrls(L,3600);(r.data||[]).forEach(function(u){if(u.signedUrl){var a=document.createElement('a');a.href=u.signedUrl;a.target='_blank';a.rel='noopener';a.innerHTML='<img alt="Planta" src="'+u.signedUrl+'">';f.appendChild(a)}})}})}
+inicio();
+})();
+</script>
+</body>
+</html>
