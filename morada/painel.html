@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/morada/base-painel.js"></script>
+<script src="/mobilia/catalogo.js"></script>
 <style>
 :root{--bg:#f1efe9;--card:#fff;--fg:#1d2a25;--ink:#1f3a32;--mut:#6c736d;--bd:#e0ddd3;--inp:#f8f7f3;--clay:#c46a45;--ok:#2f7a4f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -89,7 +89,7 @@ var $=function(i){return document.getElementById(i)};
 var CFG=window.HC_CONFIG||{},sb=window.supabase&&CFG.SUPABASE_URL?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null,user=null;
 var CATS=[['sofa','Sofás'],['sofa_canto','Sofás de canto'],['cadeirao','Cadeirões'],['puff','Puffs'],['mesa','Mesas de centro'],['mesa_apoio','Mesas de apoio'],['movel_tv','Móveis de TV'],['tapete','Tapetes'],['candeeiro','Candeeiros'],['mesa_jantar','Mesas de jantar'],['cadeira','Cadeiras'],['banco_bar','Bancos altos'],['aparador','Aparadores'],['estante','Estantes'],['cama','Camas de casal'],['cama_solteiro','Camas de solteiro'],['cabeceira','Mesas de cabeceira'],['comoda','Cómodas'],['roupeiro','Roupeiros'],['secretaria','Secretárias'],['cadeira_escritorio','Cadeiras de escritório'],['consola','Consolas'],['sapateira','Sapateiras'],['espelho','Espelhos'],['banco','Bancos'],['varanda','Varanda']];
 var EST=[['novo','Novo','#1f3a32'],['contactado','Contactado','#7c5cc4'],['visita','Visita marcada','#c27c0e'],['orcamento','Orçamento enviado','#0e7490'],['ganho','Ganho','#2f7a4f'],['perdido','Perdido','#8a8f8a']];
-var B=window.MOB_BASE_P||{itens:[]},D=null,cat='sofa',fp='abertos',PEDS=[];
+var B=window.MOB_BASE||{itens:[]},LK={},D=null,cat='sofa',fp='abertos',PEDS=[];
 var eur=function(v){return (Math.round(v*100)/100).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'};
 var nf=function(v){var x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:''};
 var esc=function(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
@@ -105,9 +105,10 @@ $('sair').onclick=async function(){await sb.auth.signOut();location.reload()};
 function junta(x){x=x&&Array.isArray(x.itens)?JSON.parse(JSON.stringify(x)):JSON.parse(JSON.stringify(B));var fo={};(B.fora||[]).forEach(function(i){fo[i]=1});x.itens=x.itens.filter(function(i){return !fo[i.id]});
  var ids={},cats={};x.itens.forEach(function(i){ids[i.id]=1;cats[i.cat]=1});var sv=+x.v||1;
  if(sv<(+B.v||1)){B.itens.forEach(function(i){if(!ids[i.id]&&((+i.desde||1)>sv||!cats[i.cat]))x.itens.push(JSON.parse(JSON.stringify(i)))});x.v=B.v}
- var RP=/\/\d+-[^/]*\.html/,bu={};B.itens.forEach(function(i){if(RP.test(i.url||''))bu[i.id]=i.url});x.itens.forEach(function(i){if(bu[i.id]&&!RP.test(i.url||''))i.url=bu[i.id]});
+ x.itens.forEach(function(i){if(LK[i.id])i.url=LK[i.id]});
  ['margem','montPct','montMin'].forEach(function(k){if(x[k]==null&&B[k]!=null)x[k]=B[k]});return x}
-async function carregar(){var r=await sb.from('app_data').select('value').eq('key','mobcat-hc1').limit(1);var v=r.data&&r.data[0]&&r.data[0].value;if(typeof v==='string')try{v=JSON.parse(v)}catch(e){v=null}
+async function carregar(){try{var tk=(await sb.auth.getSession()).data.session.access_token;var rl=await fetch('/api/mob-links',{headers:{authorization:'Bearer '+tk}});if(rl.ok)LK=(await rl.json()).links||{}}catch(e){}
+ var r=await sb.from('app_data').select('value').eq('key','mobcat-hc1').limit(1);var v=r.data&&r.data[0]&&r.data[0].value;if(typeof v==='string')try{v=JSON.parse(v)}catch(e){v=null}
  D=junta(v);rCats();rLista();rDef();await pedidos()}
 var tSave=null;function guarda(){clearTimeout(tSave);tSave=setTimeout(async function(){var r=await sb.from('app_data').upsert({user_id:user.id,key:'mobcat-hc1',value:D,updated_at:new Date().toISOString()});var s=$('save');s.textContent=r.error?'Erro a guardar':'Guardado';s.classList.add('on');setTimeout(function(){s.classList.remove('on')},1400)},700)}
 // ---------- catálogo ----------
