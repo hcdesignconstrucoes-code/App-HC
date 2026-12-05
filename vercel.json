@@ -19,13 +19,28 @@
   },
   "redirects": [
     {
+      "source": "/morada",
+      "destination": "https://morada-interiores.netlify.app/",
+      "permanent": false
+    },
+    {
+      "source": "/morada.html",
+      "destination": "https://morada-interiores.netlify.app/",
+      "permanent": false
+    },
+    {
+      "source": "/morada/painel",
+      "destination": "https://morada-interiores.netlify.app/painel",
+      "permanent": false
+    },
+    {
       "source": "/mobilia",
-      "destination": "/morada",
+      "destination": "https://morada-interiores.netlify.app/",
       "permanent": false
     },
     {
       "source": "/mobilia.html",
-      "destination": "/morada",
+      "destination": "https://morada-interiores.netlify.app/",
       "permanent": false
     }
   ]

@@ -1,6 +1,7 @@
 // Devolve as ligações aos fornecedores só a quem tem sessão e é dono dos dados da app.
 const LINKS = require('./_mob-links.js');
 module.exports = async (req, res) => {
+  if (require('./_cors.js')(req, res)) return;
   res.setHeader('Cache-Control', 'no-store');
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), key = process.env.SUPABASE_ANON_KEY;
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');

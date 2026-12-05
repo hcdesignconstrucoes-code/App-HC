@@ -20,6 +20,7 @@ STRICT RULES — the photo must match the project exactly:
 ${o.notas ? 'Design notes: ' + String(o.notas).slice(0, 600) : ''}`;
 
 module.exports = async (req, res) => {
+  if (require('./_cors.js')(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido' });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ erro: 'A fotografia realista ainda não está ativa.' });

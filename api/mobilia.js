@@ -299,6 +299,7 @@ function limpaDesign(d) {
     arte: ['linha', 'abstrato', 'geometrico', 'botanico', 'paisagem', 'fotografia'].includes(d.arte) ? d.arte : null };
 }
 module.exports = async (req, res) => {
+  if (require('./_cors.js')(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido' });
   const { imagens, notas, fase, meta } = req.body || {};
   if (!limite(req, fase === 'fotos' ? !!(meta && meta.conta) : (fase !== 'zonas' && fase !== 'estilo'))) return res.status(429).json({ erro: 'Já analisou várias plantas na última hora. Tente mais tarde ou contacte-nos: +351 938 584 134.' });
