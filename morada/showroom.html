@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Showroom 3D · Morada</title>
+<meta name="theme-color" content="#1f3a32">
+<link rel="icon" type="image/png" href="/morada/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1efe9;--fg:#1d2a25;--ink:#1f3a32;--mut:#6c736d;--bd:#e0ddd3;--clay:#c46a45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+header{position:sticky;top:0;z-index:5;background:rgba(241,239,233,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+header .in{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:10px}
+header img{width:34px;height:34px;border-radius:50%}header .n{font-size:24px;line-height:1}header .s{font-size:10.5px;color:var(--mut);letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+header a.b{margin-left:auto;color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;border:1px solid var(--bd);background:#fff;border-radius:999px;padding:8px 14px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 70px}
+.hero{padding:34px 0 18px}.hero .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--clay);font-weight:800}
+.hero h1{font-size:clamp(40px,7vw,72px);line-height:1;margin:10px 0 12px}.hero h1 em{color:var(--clay)}
+.hero p{color:var(--mut);max-width:620px;margin:0}
+.sala{position:relative;border-radius:26px;overflow:hidden;background:#e9e4da;aspect-ratio:16/10;box-shadow:0 30px 60px -30px rgba(31,58,50,.45);margin-top:22px}
+@media(max-width:700px){.sala{aspect-ratio:4/5}}
+.sala canvas{width:100%!important;height:100%!important;display:block;touch-action:none}
+.tag{position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border-radius:14px;padding:10px 14px;font-size:13px}
+.tag b{font-family:'Instrument Serif',serif;font-weight:400;font-size:20px;display:block;line-height:1.1}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px}
+.sec{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:44px 0 14px}.sec h2{font-size:36px;margin:0;line-height:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}.chip{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:7px 13px;font:600 13px Manrope;cursor:pointer;color:var(--fg)}.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:10px}}
+.card{background:#fff;border:1px solid var(--bd);border-radius:18px;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 18px 36px -18px rgba(31,58,50,.35)}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bg)}
+.card .t{padding:12px 14px 14px}.card .nm{font-weight:700;font-size:14px;line-height:1.3}.card .dm{color:var(--mut);font-size:12px;margin-top:3px}
+.card .ar{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--clay)}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(20,30,26,.55);display:none;align-items:center;justify-content:center;padding:14px}
+.modal.on{display:flex}.box{background:#fff;border-radius:24px;width:min(920px,100%);max-height:94vh;overflow:auto;display:grid;grid-template-columns:1.3fr 1fr}
+@media(max-width:760px){.box{grid-template-columns:1fr}}
+.v{position:relative;background:var(--bg);aspect-ratio:1;min-height:300px}.v canvas{width:100%!important;height:100%!important;display:block;touch-action:none}
+.v .h{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut)}
+.inf{padding:26px}.inf h3{font-size:34px;line-height:1.05;margin:0 0 10px}
+.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.dims div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}.dims b{display:block;font-size:20px;font-family:'Instrument Serif',serif;font-weight:400}.dims span{font-size:11px;color:var(--mut)}
+.btn{width:100%;border:0;background:var(--ink);color:#fff;border-radius:14px;padding:14px;font:700 15px Manrope;cursor:pointer}
+.x{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:2}
+.note{font-size:12px;color:var(--mut);margin-top:30px;border-top:1px solid var(--bd);padding-top:14px}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="/morada/icon-192.png" alt=""><div><div class="n serif">Morada</div><div class="s">Showroom 3D</div></div><a class="b" href="/morada">Planear a minha casa</a></div></header>
+<div class="wrap">
+ <div class="hero"><div class="k">Pré-visualização</div><h1 class="serif">Veja cada peça <em>como ela é.</em></h1><p>Modelos 3D digitalizados de peças reais, com texturas fiéis de madeira, pele, mármore e tecido. Rode, aproxime e veja-os montados numa sala.</p></div>
+ <div class="sala" id="sala"><div class="load" id="sload">A montar a sala…</div><div class="tag"><b>Sala de estar</b>Arraste para rodar · aproxime com dois dedos</div></div>
+ <div class="sec"><h2 class="serif">A coleção</h2><span class="mut" id="cnt" style="color:var(--mut);font-size:13px"></span></div>
+ <div class="chips" id="chips"></div>
+ <div class="grid" id="grid"></div>
+ <div class="note">Demonstração com modelos 3D livres de direitos (Poly Haven, CC0). Os produtos à venda, com preço e entrega, entram quando o catálogo do fornecedor estiver ligado.</div>
+</div>
+<div class="modal" id="modal"><div class="box" style="position:relative"><button class="x" id="fechar" aria-label="Fechar">×</button>
+ <div class="v" id="viewer"><div class="h">Arraste para rodar</div></div>
+ <div class="inf"><div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);font-weight:800" id="mcat"></div><h3 class="serif" id="mnome"></h3>
+  <div class="dims"><div><b id="mw"></b><span>Largura</span></div><div><b id="md"></b><span>Profund.</span></div><div><b id="mh"></b><span>Altura</span></div></div>
+  <p style="color:var(--mut);font-size:14px;margin:0 0 18px">Modelo 3D de alta definição. As medidas são as reais da peça.</p>
+  <button class="btn" onclick="location.href='/morada'">Usar no meu projeto</button></div></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=i=>document.getElementById(i);
+const CAT={sofa:'Sofás',cadeirao:'Cadeirões',puff:'Pufes',mesa:'Mesas de centro',mesa_apoio:'Mesas de apoio',cadeira:'Cadeiras',banco_bar:'Bancos altos',cabeceira:'Cabeceiras',comoda:'Cómodas',movel_tv:'Móveis de TV',estante:'Estantes',secretaria:'Secretárias'};
+const L=await (await fetch('/morada/3d/lista.json')).json();
+const loader=new GLTFLoader(),cache={};
+function carrega(id){if(!cache[id])cache[id]=loader.loadAsync('/morada/3d/'+id+'/m.gltf').then(g=>g.scene);return cache[id].then(s=>{
+ const o=s.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+ const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3());o.position.set(-c.x,-b.min.y,-c.z);const g=new THREE.Group();g.add(o);return g})}
+function renderer(el){const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;el.appendChild(r.domElement);return r}
+function tamanho(r,cam,el){const w=el.clientWidth,h=el.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+
+// ---------- sala ----------
+function madeira(){const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d');const P=8,h=1024/P;x.fillStyle='#b8946a';x.fillRect(0,0,1024,1024);
+ for(let i=0;i<P;i++){let off=Math.random()*1024;for(let k=-2;k<3;k++){const y0=i*h,x0=off+k*1024*0.7;const l=62+Math.random()*10;x.fillStyle=`hsl(${30+Math.random()*4},${38+Math.random()*8}%,${l}%)`;x.fillRect(x0,y0,1024*0.7-3,h-3);
+  for(let g=0;g<26;g++){x.strokeStyle=`rgba(90,60,30,${.04+Math.random()*.06})`;x.lineWidth=1+Math.random()*2;x.beginPath();const yy=y0+Math.random()*h;x.moveTo(x0,yy);x.bezierCurveTo(x0+300,yy+Math.random()*8-4,x0+500,yy+Math.random()*8-4,x0+1024*0.7,yy+Math.random()*6-3);x.stroke()}}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,2.2);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+(async()=>{const el=$('sala'),r=renderer(el),s=new THREE.Scene();s.background=new THREE.Color('#e9e4da');
+ s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;s.environmentIntensity=0.55;
+ const cam=new THREE.PerspectiveCamera(42,1,0.05,60);cam.position.set(1.2,1.75,3.6);
+ const ctl=new OrbitControls(cam,r.domElement);ctl.target.set(0,0.55,-0.9);ctl.enableDamping=true;ctl.minDistance=1.5;ctl.maxDistance=7;ctl.maxPolarAngle=1.45;ctl.update();
+ const W=5.6,D=4.6;
+ const chao=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:madeira(),roughness:.55}));chao.rotation.x=-Math.PI/2;chao.receiveShadow=true;s.add(chao);
+ const pm=new THREE.MeshStandardMaterial({color:'#efeae2',roughness:.95});
+ const fundo=new THREE.Mesh(new THREE.BoxGeometry(W,2.8,.1),pm);fundo.position.set(0,1.4,-D/2-.05);fundo.receiveShadow=true;s.add(fundo);
+ // parede esquerda com janela
+ const esq=new THREE.Group();const seg=(z0,z1,y0,y1)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.1,y1-y0,z1-z0),pm);m.position.set(-W/2-.05,(y0+y1)/2,(z0+z1)/2);m.receiveShadow=true;m.castShadow=true;esq.add(m)};
+ seg(-D/2,-1.2,0,2.8);seg(.6,D/2,0,2.8);seg(-1.2,.6,0,.55);seg(-1.2,.6,2.35,2.8);s.add(esq);
+ const vidro=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.8),new THREE.MeshBasicMaterial({color:'#fdfaf2'}));vidro.rotation.y=Math.PI/2;vidro.position.set(-W/2-.09,1.45,-.3);s.add(vidro);
+ const rodape=new THREE.Mesh(new THREE.BoxGeometry(W,.08,.02),new THREE.MeshStandardMaterial({color:'#e6e0d6'}));rodape.position.set(0,.04,-D/2+.01);s.add(rodape);
+ const tapete=new THREE.Mesh(new THREE.BoxGeometry(2.7,.012,2.0),new THREE.MeshStandardMaterial({color:'#d8cdbb',roughness:1}));tapete.position.set(0,.006,-.85);tapete.receiveShadow=true;s.add(tapete);
+ s.add(new THREE.HemisphereLight('#fff8ee','#b9a58d',.55));
+ const sol=new THREE.DirectionalLight('#fff3df',2.6);sol.position.set(-6,4.2,-.3);sol.target.position.set(.5,0,-.6);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0004;sol.shadow.normalBias=.02;
+ Object.assign(sol.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:16});s.add(sol,sol.target);
+ const P=[['sofa_02',0,-1.78,0],['modern_arm_chair_01',-1.5,-.7,Math.PI/2],['modern_arm_chair_01',1.5,-.7,-Math.PI/2],['modern_coffee_table_01',0,-.8,Math.PI/2],['side_table_01',1.3,-1.95,0],['wooden_display_shelves_01',-1.75,-2.05,Math.PI/2],['Ottoman_01',1.25,.55,.5]];
+ const fit=()=>tamanho(r,cam,el);fit();addEventListener('resize',fit);
+ let ok=0;await Promise.all(P.map(async([id,x,z,ry])=>{const g=await carrega(id);g.position.set(x,0,z);g.rotation.y=ry;s.add(g);ok++}));$('sload').remove();
+ (function loop(){ctl.update();r.render(s,cam);requestAnimationFrame(loop)})()})();
+
+// ---------- coleção ----------
+let filtro='';
+function rChips(){const cs=[...new Set(L.map(i=>i.cat))];$('chips').innerHTML=['',...cs].map(c=>`<button class="chip${c===filtro?' on':''}" data-c="${c}">${c?CAT[c]:'Tudo'}</button>`).join('');
+ $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filtro=b.dataset.c;rChips();rGrid()})}
+function rGrid(){const V=L.filter(i=>!filtro||i.cat===filtro);$('cnt').textContent=V.length+' peças';
+ $('grid').innerHTML=V.map(i=>`<div class="card" data-id="${i.id}"><img loading="lazy" src="/morada/3d/${i.id}/t.webp" alt="${i.nome}"><div class="t"><div class="nm">${i.nome}</div><div class="dm">${i.w} × ${i.d} × ${i.h} cm</div><span class="ar">Ver em 3D</span></div></div>`).join('');
+ $('grid').querySelectorAll('.card').forEach(c=>c.onclick=()=>abre(L.find(i=>i.id===c.dataset.id)))}
+rChips();rGrid();
+
+// ---------- visualizador ----------
+let V=null;
+function viewer(){const el=$('viewer'),r=renderer(el),s=new THREE.Scene();s.background=new THREE.Color('#f1efe9');s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;
+ const d=new THREE.DirectionalLight('#ffffff',1.7);d.position.set(3,6,4);d.castShadow=true;d.shadow.mapSize.set(2048,2048);d.shadow.radius=5;s.add(d);
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:.16}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+ const cam=new THREE.PerspectiveCamera(32,1,0.01,100),ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.autoRotate=true;ctl.autoRotateSpeed=1.4;ctl.maxPolarAngle=1.5;
+ r.domElement.addEventListener('pointerdown',()=>ctl.autoRotate=false);
+ let on=false;const loop=()=>{if(!on)return;ctl.update();r.render(s,cam);requestAnimationFrame(loop)};
+ return {s,cam,ctl,d,r,el,obj:null,start(){on=true;tamanho(r,cam,el);loop()},stop(){on=false}}}
+async function abre(i){$('mnome').textContent=i.nome;$('mcat').textContent=CAT[i.cat]||'';$('mw').textContent=i.w+' cm';$('md').textContent=i.d+' cm';$('mh').textContent=i.h+' cm';
+ $('modal').classList.add('on');if(!V)V=viewer();if(V.obj)V.s.remove(V.obj);V.start();
+ const g=await carrega(i.id);V.obj=g;V.s.add(g);const b=new THREE.Box3().setFromObject(g),sz=b.getSize(new THREE.Vector3());const R=Math.max(sz.x,sz.y,sz.z);
+ V.ctl.target.set(0,sz.y/2,0);V.cam.position.set(R*1.5,sz.y/2+R*0.9,R*1.9);V.ctl.minDistance=R*.8;V.ctl.maxDistance=R*5;V.ctl.autoRotate=true;
+ Object.assign(V.d.shadow.camera,{left:-R,right:R,top:R,bottom:-R});V.d.shadow.camera.updateProjectionMatrix();V.ctl.update()}
+const fecha=()=>{$('modal').classList.remove('on');V&&V.stop()};$('fechar').onclick=fecha;$('modal').onclick=e=>{if(e.target.id==='modal')fecha()};addEventListener('keydown',e=>{if(e.key==='Escape')fecha()});
+</script>
+</body>
+</html>
