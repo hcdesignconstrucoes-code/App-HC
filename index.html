@@ -1132,31 +1132,50 @@ function CalGrid({mes,cfg,cell,onDay,sel}){const D=diasDoMes(mes);const hj=hojeI
    <span className='text-sm font-bold' style=${{position:'relative'}}>${d}</span>${c.sub&&html`<span className='text-[9px] leading-tight font-bold' style=${{position:'relative'}}>${c.sub}</span>`}</button>`})}</div></div>`}
 function MesMini({mes,setMes}){return html`<div className='flex items-center gap-1'><button className='btn2' style=${{padding:'4px 10px'}} aria-label='Mês anterior' onClick=${()=>setMes(mesAdd(mes,-1))}>‹</button><span className='text-sm font-semibold text-center' style=${{minWidth:118}}>${mesLabel(mes)}</span><button className='btn2' style=${{padding:'4px 10px'}} aria-label='Mês seguinte' onClick=${()=>setMes(mesAdd(mes,1))}>›</button></div>`}
 function TrabDiasCal({tid,mes,cfg,r,updL}){
- const w=(window.__hcTrabs||[]).find(x=>x.id===tid)||{};const dias=w.dias||{};
+ const w=(window.__hcTrabs||[]).find(x=>x.id===tid)||{};const dias=w.dias||{};const extras=w.extras||{};
+ const [modo,setModo]=useState('dias');const [selX,setSelX]=useState('');
  const aoDia=w.tipo==='diario'||w.tipo==='sub';
  const tot=trabDias(w,mes);const vd=num(w.valorDia);const set=p=>window.__hcDias&&window.__hcDias(tid,p);
  const updW=p=>window.__hcTrabUpd&&window.__hcTrabUpd(tid,p);
- const toca=iso=>{const v=num(dias[iso]);set({[iso]:v===1?0.5:v===0.5?0:1})};
+ const setEx=(iso,o)=>{const e={...extras};if(o&&num(o.v)>0)e[iso]={v:num(o.v),n:o.n||''};else if(o&&o.n!=null&&!num(o.v)&&o.keep)e[iso]={v:0,n:o.n};else delete e[iso];updW({extras:e})};
+ const exMes=Object.entries(extras).filter(([k])=>k.slice(0,7)===mes);
+ const exTot=Math.round(exMes.reduce((s,[,o])=>s+num(o.v),0)*100)/100;
+ const toca=iso=>{if(modo==='extra'){setSelX(selX===iso?'':iso);return}const v=num(dias[iso]);set({[iso]:v===1?0.5:v===0.5?0:1})};
  const uteis=()=>{const D=diasDoMes(mes);const p={};for(let d=1;d<=D.n;d++)if(D.dow(d)<5&&!dias[D.iso(d)])p[D.iso(d)]=1;set(p)};
  const limpar=()=>{const p={};Object.keys(dias).filter(k=>k.slice(0,7)===mes).forEach(k=>p[k]=0);set(p)};
  const valorDias=Math.round(tot*vd*100)/100;
  const salMes=Math.round((num(w.salario)+num(w.subAlim)*num(w.diasMes||22))*100)/100;
+ const totalMes=Math.round(((aoDia?valorDias:salMes)+exTot)*100)/100;
  const pago=num(r.pago)>0.005;
- useEffect(()=>{if(aoDia&&!pago&&Math.abs(num(r.prev)-valorDias)>0.005)updL({valor:valorDias})},[aoDia,valorDias,pago]);
- const modo=(v,l)=>{const on=v==='dia'?aoDia:!aoDia;return html`<button onClick=${()=>{if(v==='dia'){updW({tipo:'diario'})}else{updW({tipo:'assal'});if(!pago&&salMes>0)updL({valor:salMes})}}} className='px-4 py-2 text-sm font-bold rounded-lg' style=${{background:on?cfg.azul:'transparent',color:on?'#fff':'var(--fg)'}}>${l}</button>`};
+ useEffect(()=>{if(aoDia&&!pago&&Math.abs(num(r.prev)-totalMes)>0.005)updL({valor:totalMes})},[aoDia,totalMes,pago]);
+ const exPrev=useRef(exTot);useEffect(()=>{if(!aoDia&&!pago&&exPrev.current!==exTot&&salMes>0)updL({valor:totalMes});exPrev.current=exTot},[exTot]);
+ const modoP=(v,l)=>{const on=v==='dia'?aoDia:!aoDia;return html`<button onClick=${()=>{if(v==='dia'){updW({tipo:'diario'})}else{updW({tipo:'assal'});if(!pago&&salMes>0)updL({valor:Math.round((salMes+exTot)*100)/100})}}} className='px-4 py-2 text-sm font-bold rounded-lg' style=${{background:on?cfg.azul:'transparent',color:on?'#fff':'var(--fg)'}}>${l}</button>`};
+ const tabB=(v,l)=>html`<button onClick=${()=>{setModo(v);setSelX('')}} className='px-3 py-1.5 text-sm font-bold rounded-lg' style=${{background:modo===v?(v==='extra'?'#c27c0e':cfg.azul):'transparent',color:modo===v?'#fff':'var(--fg)'}}>${l}</button>`;
+ const ex=selX?extras[selX]||{}:{};
  return html`<div className='mt-3 rounded-xl p-3' style=${{background:'color-mix(in srgb,'+cfg.azul+' 5%,transparent)',border:'1px solid var(--bd)'}}>
   <div className='flex flex-wrap items-end gap-3 mb-3'>
-   <div><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Como é pago</div><div className='inline-flex rounded-xl p-1 gap-1' style=${{border:'1px solid var(--bd)',background:'var(--card)'}}>${modo('mes','Ao mês')}${modo('dia','Ao dia')}</div></div>
-   ${aoDia?html`<div style=${{width:150}}><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Quanto ganha por dia (€)</div><${NumIn} v=${w.valorDia} blank=${true} ph='ex.: 80' on=${x=>updW({valorDia:x})}/></div>`
-    :html`<div style=${{width:170}}><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Salário por mês (€)</div><${NumIn} v=${w.salario} blank=${true} ph='ex.: 1000' on=${x=>{updW({salario:x});if(!pago)updL({valor:Math.round((num(x)+num(w.subAlim)*num(w.diasMes||22))*100)/100})}}/></div>`}
+   <div><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Como é pago</div><div className='inline-flex rounded-xl p-1 gap-1' style=${{border:'1px solid var(--bd)',background:'var(--card)'}}>${modoP('mes','Ao mês')}${modoP('dia','Ao dia')}</div></div>
+   ${aoDia?html`<div style=${{width:150}}><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Quanto ganha por dia (€)</div><${NumIn} v=${w.valorDia} blank=${true} ph='ex.: 75' on=${x=>updW({valorDia:x})}/></div>`
+    :html`<div style=${{width:170}}><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Salário por mês (€)</div><${NumIn} v=${w.salario} blank=${true} ph='ex.: 1000' on=${x=>{updW({salario:x});if(!pago)updL({valor:Math.round((num(x)+num(w.subAlim)*num(w.diasMes||22)+exTot)*100)/100})}}/></div>`}
   </div>
-  <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div><div className='text-[11px] uppercase tracking-wider mut font-semibold'>📅 Dias de trabalho em ${mesLabel(mes)}</div>
-   <div className='text-sm mt-0.5'><b>${fmtDias(tot)}</b>${aoDia?html` × ${vd>0?eurS(vd):'? €'} = <b style=${{color:cfg.azul}}>${eurS(valorDias)}</b>`:''}</div>
+  <div className='mb-2'><div className='text-[11px] uppercase tracking-wider mut font-semibold'>📅 ${mesLabel(mes)}</div>
+   <div className='text-sm mt-0.5'>${aoDia?html`<b>${fmtDias(tot)}</b> × ${vd>0?eurS(vd):'? €'} = ${eurS(valorDias)}`:html`<b>${fmtDias(tot)}</b> · salário ${eurS(salMes)}`}${exTot>0?html` <span style=${{color:'#c27c0e'}}>+ extras ${eurS(exTot)}</span>`:''} = <b style=${{color:cfg.azul}}>${eurS(totalMes)}</b></div>
    ${aoDia&&!vd?html`<div className='text-xs mt-0.5' style=${{color:'#c27c0e'}}>Escreve quanto ganha por dia para fazer a conta.</div>`:''}
-   ${aoDia&&vd>0?html`<div className='text-xs mut mt-0.5'>${pago?'Já pago — o valor do mês não muda sozinho.':'O valor do mês atualiza-se sozinho quando marcas os dias.'}</div>`:''}</div>
-   <div className='flex gap-2 flex-wrap'><button className='btn2' onClick=${uteis}>Marcar dias úteis</button>${tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar mês</button>`}${aoDia&&pago&&vd>0&&Math.abs(num(r.prev)-valorDias)>0.005?html`<button className='btn' onClick=${()=>updL({valor:valorDias})}>Usar ${eurS(valorDias)} como valor</button>`:''}</div></div>
-  <${CalGrid} mes=${mes} cfg=${cfg} onDay=${toca} cell=${iso=>{const v=num(dias[iso]);return v>=1?{bg:cfg.azul,fg:'#fff',sub:'✓'}:v>0?{half:'color-mix(in srgb,'+cfg.azul+' 60%,transparent)',sub:'½'}:null}}/>
-  <div className='text-xs mut mt-2'>Toca num dia: 1.º toque = dia inteiro · 2.º = meio dia · 3.º = não foi.</div></div>`}
+   <div className='text-xs mut mt-0.5'>${pago?'Já pago — o valor do mês não muda sozinho.':'O valor do mês atualiza-se sozinho.'}</div></div>
+  <div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
+   <div className='inline-flex rounded-xl p-1 gap-1' style=${{border:'1px solid var(--bd)',background:'var(--card)'}}>${tabB('dias','📅 Marcar dias')}${tabB('extra','➕ Extras')}</div>
+   <div className='flex gap-2 flex-wrap'>${modo==='dias'&&html`<button className='btn2' onClick=${uteis}>Dias úteis</button>`}${modo==='dias'&&tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar</button>`}${pago&&Math.abs(num(r.prev)-totalMes)>0.005?html`<button className='btn' onClick=${()=>updL({valor:totalMes})}>Usar ${eurS(totalMes)} como valor</button>`:''}</div></div>
+  <${CalGrid} mes=${mes} cfg=${cfg} sel=${modo==='extra'?selX:''} onDay=${toca} cell=${iso=>{const v=num(dias[iso]),e=extras[iso],xs=e&&num(e.v)>0?'+'+(Math.round(num(e.v)*100)/100).toString().replace('.',',')+'€':'';const mk=v>=1?'✓':v>0?'½':'';const sub=[mk,xs].filter(Boolean).join(' ');return v>=1?{bg:cfg.azul,fg:'#fff',sub}:v>0?{half:'color-mix(in srgb,'+cfg.azul+' 60%,transparent)',sub}:xs?{bg:'color-mix(in srgb,#c27c0e 16%,transparent)',sub}:null}}/>
+  ${modo==='extra'&&!selX&&html`<div className='text-xs mt-2' style=${{color:'#c27c0e'}}>Toca no dia em que houve um extra.</div>`}
+  ${modo==='extra'&&selX&&html`<div className='mt-3 rounded-xl p-3' style=${{background:'var(--card)',border:'1.5px solid #c27c0e'}}>
+   <div className='flex items-center justify-between mb-2'><b className='text-sm'>➕ Extra · ${diaLongo(selX)}</b><button className='btn2' aria-label='Fechar' onClick=${()=>setSelX('')}>✕</button></div>
+   <div className='flex flex-wrap gap-2 items-end'>
+    <div style=${{width:120}}><div className='text-[11px] mut font-semibold mb-1'>Valor (€)</div><${NumIn} v=${ex.v} blank=${true} ph='ex.: 15' on=${x=>setEx(selX,{v:x,n:ex.n,keep:true})}/></div>
+    <div className='flex-1' style=${{minWidth:150}}><div className='text-[11px] mut font-semibold mb-1'>Para quê (opcional)</div><input className='inp' placeholder='ex.: gasóleo, almoço, horas extra' value=${ex.n||''} onChange=${e=>setEx(selX,{v:ex.v,n:e.target.value,keep:true})}/></div>
+    ${ex.v!=null&&html`<button className='btn2' style=${{color:'var(--neg)'}} onClick=${()=>{setEx(selX,null);setSelX('')}}>Remover</button>`}
+   </div></div>`}
+  ${exMes.length>0&&html`<div className='mt-3'><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Extras de ${mesLabel(mes)}</div><div className='space-y-1'>${exMes.sort((a,b)=>a[0].localeCompare(b[0])).filter(([,o])=>num(o.v)>0).map(([k,o])=>html`<button key=${k} onClick=${()=>{setModo('extra');setSelX(k)}} className='w-full flex items-center justify-between text-sm rounded-lg px-3 py-2' style=${{background:'var(--card)'}}><span>${k.slice(8)}/${k.slice(5,7)} · ${o.n||'Extra'}</span><b style=${{color:'#c27c0e'}}>+${eurS(o.v)}</b></button>`)}</div></div>`}
+  <div className='text-xs mut mt-2'>${modo==='dias'?'Toca num dia: 1.º toque = dia inteiro · 2.º = meio dia · 3.º = não foi.':'Os extras somam-se ao valor do mês.'}</div></div>`}
 function EquipaCal({mes:mes0,cfg,ids,trabs}){
  const [mes,setMes]=useState(mes0);useEffect(()=>setMes(mes0),[mes0]);
  const [aberto,setAberto]=useState(true);const [sel,setSel]=useState('');
@@ -1177,7 +1196,7 @@ function EquipaCal({mes:mes0,cfg,ids,trabs}){
     <div className='space-y-1.5'>${ws.map(w=>html`<div key=${w.id} className='flex items-center gap-2 rounded-xl p-2' style=${{background:'var(--card)'}}>
      <span className='shrink-0 rounded-full flex items-center justify-center font-bold text-xs' style=${{width:30,height:30,background:'color-mix(in srgb,'+cfg.azul+' 14%,transparent)',color:cfg.azul}}>${iniciaisN(w.nome)}</span>
      <div className='flex-1 min-w-0'><div className='text-sm font-semibold truncate'>${w.nome||'Sem nome'}</div><div className='text-[11px] mut'>${fmtDias(totM(w))} em ${mesLabel(mes)}${(w.tipo==='diario'||w.tipo==='sub')&&num(w.valorDia)>0?' · '+eurS(totM(w)*num(w.valorDia)):''}</div></div>
-     <div className='inline-flex rounded-lg p-0.5 gap-0.5' style=${{border:'1px solid var(--bd)'}}>${seg(w,0,'Não')}${seg(w,0.5,'½')}${seg(w,1,'Dia')}</div></div>`)}</div></div>`}
+     <div className='inline-flex rounded-lg p-0.5 gap-0.5' style=${{border:'1px solid var(--bd)'}}>${seg(w,0,'Não')}${seg(w,0.5,'½')}${seg(w,1,'Dia')}</div><div style=${{width:74}} title='Extra neste dia (€)'><${NumIn} v=${((w.extras||{})[sel]||{}).v} blank=${true} ph='+ extra' on=${x=>{const e={...(w.extras||{})};if(num(x)>0)e[sel]={...(e[sel]||{}),v:num(x)};else delete e[sel];window.__hcTrabUpd&&window.__hcTrabUpd(w.id,{extras:e})}}/></div></div>`)}</div><div className='text-[11px] mut mt-2'>O campo “+ extra” soma um valor nesse dia (ex.: 15 €). A descrição escreve-se no calendário da pessoa.</div></div>`}
    <div className='flex flex-wrap gap-1.5 mt-3'>${ws.map(w=>html`<span key=${w.id} className='text-xs rounded-full px-2.5 py-1' style=${{background:'var(--inp)'}}><b>${(w.nome||'Sem nome').split(' ')[0]}</b> · ${fmtDias(totM(w))}</span>`)}</div>
   </div>`}</div>`}
 function FxMesRow({r,mes,setFxl,setMats,mats,cfg,obras=[],orcs=[]}){
@@ -2508,7 +2527,7 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','fat','pedidos','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-11c';
+const APP_VER='2026-12-11d';
 function NovaVersao(){const [nova,setNova]=useState(false);
  useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;
