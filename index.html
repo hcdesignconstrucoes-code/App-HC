@@ -1133,14 +1133,28 @@ function CalGrid({mes,cfg,cell,onDay,sel}){const D=diasDoMes(mes);const hj=hojeI
 function MesMini({mes,setMes}){return html`<div className='flex items-center gap-1'><button className='btn2' style=${{padding:'4px 10px'}} aria-label='Mês anterior' onClick=${()=>setMes(mesAdd(mes,-1))}>‹</button><span className='text-sm font-semibold text-center' style=${{minWidth:118}}>${mesLabel(mes)}</span><button className='btn2' style=${{padding:'4px 10px'}} aria-label='Mês seguinte' onClick=${()=>setMes(mesAdd(mes,1))}>›</button></div>`}
 function TrabDiasCal({tid,mes,cfg,r,updL}){
  const w=(window.__hcTrabs||[]).find(x=>x.id===tid)||{};const dias=w.dias||{};
- const tot=trabDias(w,mes);const vd=tbDia(w);const set=p=>window.__hcDias&&window.__hcDias(tid,p);
+ const aoDia=w.tipo==='diario'||w.tipo==='sub';
+ const tot=trabDias(w,mes);const vd=num(w.valorDia);const set=p=>window.__hcDias&&window.__hcDias(tid,p);
+ const updW=p=>window.__hcTrabUpd&&window.__hcTrabUpd(tid,p);
  const toca=iso=>{const v=num(dias[iso]);set({[iso]:v===1?0.5:v===0.5?0:1})};
  const uteis=()=>{const D=diasDoMes(mes);const p={};for(let d=1;d<=D.n;d++)if(D.dow(d)<5&&!dias[D.iso(d)])p[D.iso(d)]=1;set(p)};
  const limpar=()=>{const p={};Object.keys(dias).filter(k=>k.slice(0,7)===mes).forEach(k=>p[k]=0);set(p)};
  const valorDias=Math.round(tot*vd*100)/100;
+ const salMes=Math.round((num(w.salario)+num(w.subAlim)*num(w.diasMes||22))*100)/100;
+ const pago=num(r.pago)>0.005;
+ useEffect(()=>{if(aoDia&&!pago&&Math.abs(num(r.prev)-valorDias)>0.005)updL({valor:valorDias})},[aoDia,valorDias,pago]);
+ const modo=(v,l)=>{const on=v==='dia'?aoDia:!aoDia;return html`<button onClick=${()=>{if(v==='dia'){updW({tipo:'diario'})}else{updW({tipo:'assal'});if(!pago&&salMes>0)updL({valor:salMes})}}} className='px-4 py-2 text-sm font-bold rounded-lg' style=${{background:on?cfg.azul:'transparent',color:on?'#fff':'var(--fg)'}}>${l}</button>`};
  return html`<div className='mt-3 rounded-xl p-3' style=${{background:'color-mix(in srgb,'+cfg.azul+' 5%,transparent)',border:'1px solid var(--bd)'}}>
-  <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div><div className='text-[11px] uppercase tracking-wider mut font-semibold'>📅 Dias de trabalho em ${mesLabel(mes)}</div><div className='text-sm mt-0.5'><b>${fmtDias(tot)}</b>${w.tipo!=='assal'&&vd>0?html` · ${eurS(valorDias)} <span className='mut text-xs'>(${eurS(vd)}/dia)</span>`:''}</div></div>
-   <div className='flex gap-2 flex-wrap'><button className='btn2' onClick=${uteis}>Marcar dias úteis</button>${tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar mês</button>`}${w.tipo!=='assal'&&vd>0&&tot>0&&Math.abs(num(r.prev)-valorDias)>0.005?html`<button className='btn' onClick=${()=>updL({valor:valorDias})}>Usar ${eurS(valorDias)} como valor</button>`:''}</div></div>
+  <div className='flex flex-wrap items-end gap-3 mb-3'>
+   <div><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Como é pago</div><div className='inline-flex rounded-xl p-1 gap-1' style=${{border:'1px solid var(--bd)',background:'var(--card)'}}>${modo('mes','Ao mês')}${modo('dia','Ao dia')}</div></div>
+   ${aoDia?html`<div style=${{width:150}}><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Quanto ganha por dia (€)</div><${NumIn} v=${w.valorDia} blank=${true} ph='ex.: 80' on=${x=>updW({valorDia:x})}/></div>`
+    :html`<div style=${{width:170}}><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Salário por mês (€)</div><${NumIn} v=${w.salario} blank=${true} ph='ex.: 1000' on=${x=>{updW({salario:x});if(!pago)updL({valor:Math.round((num(x)+num(w.subAlim)*num(w.diasMes||22))*100)/100})}}/></div>`}
+  </div>
+  <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div><div className='text-[11px] uppercase tracking-wider mut font-semibold'>📅 Dias de trabalho em ${mesLabel(mes)}</div>
+   <div className='text-sm mt-0.5'><b>${fmtDias(tot)}</b>${aoDia?html` × ${vd>0?eurS(vd):'? €'} = <b style=${{color:cfg.azul}}>${eurS(valorDias)}</b>`:''}</div>
+   ${aoDia&&!vd?html`<div className='text-xs mt-0.5' style=${{color:'#c27c0e'}}>Escreve quanto ganha por dia para fazer a conta.</div>`:''}
+   ${aoDia&&vd>0?html`<div className='text-xs mut mt-0.5'>${pago?'Já pago — o valor do mês não muda sozinho.':'O valor do mês atualiza-se sozinho quando marcas os dias.'}</div>`:''}</div>
+   <div className='flex gap-2 flex-wrap'><button className='btn2' onClick=${uteis}>Marcar dias úteis</button>${tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar mês</button>`}${aoDia&&pago&&vd>0&&Math.abs(num(r.prev)-valorDias)>0.005?html`<button className='btn' onClick=${()=>updL({valor:valorDias})}>Usar ${eurS(valorDias)} como valor</button>`:''}</div></div>
   <${CalGrid} mes=${mes} cfg=${cfg} onDay=${toca} cell=${iso=>{const v=num(dias[iso]);return v>=1?{bg:cfg.azul,fg:'#fff',sub:'✓'}:v>0?{half:'color-mix(in srgb,'+cfg.azul+' 60%,transparent)',sub:'½'}:null}}/>
   <div className='text-xs mut mt-2'>Toca num dia: 1.º toque = dia inteiro · 2.º = meio dia · 3.º = não foi.</div></div>`}
 function EquipaCal({mes:mes0,cfg,ids,trabs}){
@@ -1162,7 +1176,7 @@ function EquipaCal({mes:mes0,cfg,ids,trabs}){
     <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div className='font-bold'>${diaLongo(sel)}</div><div className='flex gap-2'><button className='btn2' onClick=${()=>todos(1)}>Todos foram</button><button className='btn2' onClick=${()=>todos(0)}>Ninguém</button><button className='btn2' aria-label='Fechar' onClick=${()=>setSel('')}>✕</button></div></div>
     <div className='space-y-1.5'>${ws.map(w=>html`<div key=${w.id} className='flex items-center gap-2 rounded-xl p-2' style=${{background:'var(--card)'}}>
      <span className='shrink-0 rounded-full flex items-center justify-center font-bold text-xs' style=${{width:30,height:30,background:'color-mix(in srgb,'+cfg.azul+' 14%,transparent)',color:cfg.azul}}>${iniciaisN(w.nome)}</span>
-     <div className='flex-1 min-w-0'><div className='text-sm font-semibold truncate'>${w.nome||'Sem nome'}</div><div className='text-[11px] mut'>${fmtDias(totM(w))} em ${mesLabel(mes)}</div></div>
+     <div className='flex-1 min-w-0'><div className='text-sm font-semibold truncate'>${w.nome||'Sem nome'}</div><div className='text-[11px] mut'>${fmtDias(totM(w))} em ${mesLabel(mes)}${(w.tipo==='diario'||w.tipo==='sub')&&num(w.valorDia)>0?' · '+eurS(totM(w)*num(w.valorDia)):''}</div></div>
      <div className='inline-flex rounded-lg p-0.5 gap-0.5' style=${{border:'1px solid var(--bd)'}}>${seg(w,0,'Não')}${seg(w,0.5,'½')}${seg(w,1,'Dia')}</div></div>`)}</div></div>`}
    <div className='flex flex-wrap gap-1.5 mt-3'>${ws.map(w=>html`<span key=${w.id} className='text-xs rounded-full px-2.5 py-1' style=${{background:'var(--inp)'}}><b>${(w.nome||'Sem nome').split(' ')[0]}</b> · ${fmtDias(totM(w))}</span>`)}</div>
   </div>`}</div>`}
@@ -2470,7 +2484,7 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','fat','pedidos','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-11a';
+const APP_VER='2026-12-11b';
 function NovaVersao(){const [nova,setNova]=useState(false);
  useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;
@@ -2484,7 +2498,7 @@ function App(){
   pend.forEach(m=>{const fn=normTxt(m.forn||'').trim();const nt=normTxt(m.novoTopico||'').trim();let f=(nt?Fx.find(d=>normTxt(d.nome||'').trim()===nt):null)||(nt?null:Fx.find(d=>fn&&normTxt(d.forn||'').trim()===fn&&(!m.catFixa||d.cat===m.catFixa))||Fx.find(d=>fn&&normTxt(d.forn||'').trim()===fn)||(!fn&&m.catFixa?Fx.find(d=>d.cat===m.catFixa):null));
    if(!f){f={id:uid(),nome:m.novoTopico||((m.catFixa||'Despesa')+(m.forn?' — '+m.forn:'')),cat:FX_CATS.includes(m.catFixa)?m.catFixa:'Outros',forn:m.forn||'',valor:Math.round(matTot(m)*100)/100,per:'mensal',prox:m.data?addMeses(m.data,1):hojeISO(),ativa:true,notas:'',hist:[]};Fx=[f,...Fx]}asg[m.id]=f.id});
   setFixas(Fx);setMats(ms=>ms.map(m=>asg[m.id]?{...m,fixa:asg[m.id],despFixa:0,novoTopico:undefined,fxMes:m.fxMes||(m.data||'').slice(0,7)}:m))},[mats]);
- const pk=tab+'|'+det+'|'+orcDet;window.__hcCaps=base.caps;window.__hcFixas=fixas;window.__hcTrabs=trabs;window.__hcDias=(tid,p)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const dd={...(w.dias||{})};Object.keys(p).forEach(k=>{if(num(p[k])>0)dd[k]=num(p[k]);else delete dd[k]});return {...w,dias:dd}}));window.__hcSalSet=(tid,mes,valor,pago,data)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const sal=(w.sal||[]).filter(p=>p.mes!==mes);return {...w,sal:pago?[{id:uid(),mes,valor:Math.round(num(valor)*100)/100,data:data||hojeISO(),fx:1},...sal]:sal}}));
+ const pk=tab+'|'+det+'|'+orcDet;window.__hcCaps=base.caps;window.__hcFixas=fixas;window.__hcTrabs=trabs;window.__hcTrabUpd=(tid,p)=>setTrabs(ts=>ts.map(w=>w.id===tid?{...w,...p}:w));window.__hcDias=(tid,p)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const dd={...(w.dias||{})};Object.keys(p).forEach(k=>{if(num(p[k])>0)dd[k]=num(p[k]);else delete dd[k]});return {...w,dias:dd}}));window.__hcSalSet=(tid,mes,valor,pago,data)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const sal=(w.sal||[]).filter(p=>p.mes!==mes);return {...w,sal:pago?[{id:uid(),mes,valor:Math.round(num(valor)*100)/100,data:data||hojeISO(),fx:1},...sal]:sal}}));
  window.__hcMats=mats;window.__hcRenForn=(de,para,nif,id)=>{const n=String(nif||'').replace(/\D/g,'');setMats(ms=>ms.map(x=>x.id!==id&&(x.forn===de||(n.length>=9&&String(x.nif||'').replace(/\D/g,'')===n))?{...x,forn:para}:x));setBase(b=>({...b,precos:(b.precos||[]).map(p=>p.forn===de?{...p,forn:para}:p)}))};
  useEffect(()=>{const t=setTimeout(()=>{const ch={};mats.forEach(m=>{if(!m.obra||m.fixa||m.itemSet)return;const cur=m.item||'';if(cur&&!m.itemAuto)return;const v=autoItem(m,orcs,base);if(v&&v!==cur)ch[m.id]=v});if(Object.keys(ch).length)setMats(ms=>ms.map(m=>ch[m.id]&&!m.itemSet?{...m,item:ch[m.id],itemAuto:1}:m))},1500);return()=>clearTimeout(t)},[mats,orcs]);
  useEffect(()=>{const t=setTimeout(()=>setBase(b=>syncManual(b,mats,orcs)),1200);return()=>clearTimeout(t)},[mats,orcs,((base&&base.precos)||[]).length]);
