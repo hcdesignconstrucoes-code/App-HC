@@ -1117,6 +1117,55 @@ function FixasMeses(props){const {fxl,setFxl,fixas,mats,cfg,trabs=[],mos=[]}=pro
     <div className='flex items-start justify-between gap-2'><div className='min-w-0'><div className='font-extrabold text-lg leading-tight'>${mesLabel(m)}</div><div className='text-xs mut'>${vazio?'Ainda sem despesas · toca para criar':x.ok+' de '+x.R.length+' tópicos pagos'}</div></div>${m===hm&&html`<span className='text-[10px] font-bold uppercase px-2 py-0.5 rounded-full whitespace-nowrap' style=${{border:'1px solid '+cfg.azul,color:cfg.azul}}>Este mês</span>`}</div>
     ${!vazio&&html`<div className='flex items-end justify-between gap-2 mt-3'><div><div className='text-xs mut'>Total</div><div className='font-bold text-lg'>${eur(x.tot)}</div></div><div className='text-right'>${falta>0.005?html`<div className='text-xs font-semibold' style=${{color:RED}}>Por pagar ${eurS(falta)}</div>`:html`<div className='text-xs font-semibold' style=${{color:cfg.azul}}>Tudo pago ✓</div>`}</div></div>
     <div className='mt-2'><${XBar} p=${p} c=${cfg.azul}/></div>`}</button>`})}</div></div>`}
+/* ===== calendário de dias dos trabalhadores ===== */
+const DSEMC=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const diasDoMes=m=>{const [y,mo]=m.split('-').map(Number);const n=new Date(y,mo,0).getDate();const off=(new Date(y,mo-1,1).getDay()+6)%7;return {n,off,iso:d=>m+'-'+String(d).padStart(2,'0'),dow:d=>(off+d-1)%7}};
+const trabDias=(w,m)=>Object.entries((w&&w.dias)||{}).filter(([k])=>k.slice(0,7)===m).reduce((s,[,v])=>s+num(v),0);
+const fmtDias=n=>{const v=Math.round(num(n)*10)/10;return String(v).replace('.',',')+(v===1?' dia':' dias')};
+const iniciaisN=n=>(n||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
+const diaLongo=iso=>{const t=new Date(iso+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});return t.charAt(0).toUpperCase()+t.slice(1)};
+function CalGrid({mes,cfg,cell,onDay,sel}){const D=diasDoMes(mes);const hj=hojeISO();
+ return html`<div><div className='grid grid-cols-7 gap-1 mb-1'>${DSEMC.map(d=>html`<div key=${d} className='text-center text-[10px] uppercase tracking-wider mut font-semibold'>${d}</div>`)}</div>
+ <div className='grid grid-cols-7 gap-1'>${Array.from({length:D.off},(_,i)=>html`<div key=${'e'+i}></div>`)}${Array.from({length:D.n},(_,i)=>{const d=i+1,iso=D.iso(d),fds=D.dow(d)>=5,c=cell(iso)||{};
+  return html`<button key=${iso} onClick=${()=>onDay(iso)} className='rounded-xl flex flex-col items-center justify-start' style=${{minHeight:48,padding:'5px 2px',background:c.bg||(fds?'transparent':'var(--inp)'),color:c.fg||'var(--fg)',border:sel===iso?'2px solid var(--fg)':iso===hj?'1.5px dashed '+cfg.azul:'1px solid '+(c.bg?'transparent':'var(--bd)'),opacity:fds&&!c.bg&&!c.half?.6:1,position:'relative',overflow:'hidden',transition:'background .15s'}}>
+   ${c.half&&html`<span style=${{position:'absolute',left:0,right:0,bottom:0,height:'50%',background:c.half}}></span>`}
+   <span className='text-sm font-bold' style=${{position:'relative'}}>${d}</span>${c.sub&&html`<span className='text-[9px] leading-tight font-bold' style=${{position:'relative'}}>${c.sub}</span>`}</button>`})}</div></div>`}
+function MesMini({mes,setMes}){return html`<div className='flex items-center gap-1'><button className='btn2' style=${{padding:'4px 10px'}} aria-label='Mês anterior' onClick=${()=>setMes(mesAdd(mes,-1))}>‹</button><span className='text-sm font-semibold text-center' style=${{minWidth:118}}>${mesLabel(mes)}</span><button className='btn2' style=${{padding:'4px 10px'}} aria-label='Mês seguinte' onClick=${()=>setMes(mesAdd(mes,1))}>›</button></div>`}
+function TrabDiasCal({tid,mes,cfg,r,updL}){
+ const w=(window.__hcTrabs||[]).find(x=>x.id===tid)||{};const dias=w.dias||{};
+ const tot=trabDias(w,mes);const vd=tbDia(w);const set=p=>window.__hcDias&&window.__hcDias(tid,p);
+ const toca=iso=>{const v=num(dias[iso]);set({[iso]:v===1?0.5:v===0.5?0:1})};
+ const uteis=()=>{const D=diasDoMes(mes);const p={};for(let d=1;d<=D.n;d++)if(D.dow(d)<5&&!dias[D.iso(d)])p[D.iso(d)]=1;set(p)};
+ const limpar=()=>{const p={};Object.keys(dias).filter(k=>k.slice(0,7)===mes).forEach(k=>p[k]=0);set(p)};
+ const valorDias=Math.round(tot*vd*100)/100;
+ return html`<div className='mt-3 rounded-xl p-3' style=${{background:'color-mix(in srgb,'+cfg.azul+' 5%,transparent)',border:'1px solid var(--bd)'}}>
+  <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div><div className='text-[11px] uppercase tracking-wider mut font-semibold'>📅 Dias de trabalho em ${mesLabel(mes)}</div><div className='text-sm mt-0.5'><b>${fmtDias(tot)}</b>${w.tipo!=='assal'&&vd>0?html` · ${eurS(valorDias)} <span className='mut text-xs'>(${eurS(vd)}/dia)</span>`:''}</div></div>
+   <div className='flex gap-2 flex-wrap'><button className='btn2' onClick=${uteis}>Marcar dias úteis</button>${tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar mês</button>`}${w.tipo!=='assal'&&vd>0&&tot>0&&Math.abs(num(r.prev)-valorDias)>0.005?html`<button className='btn' onClick=${()=>updL({valor:valorDias})}>Usar ${eurS(valorDias)} como valor</button>`:''}</div></div>
+  <${CalGrid} mes=${mes} cfg=${cfg} onDay=${toca} cell=${iso=>{const v=num(dias[iso]);return v>=1?{bg:cfg.azul,fg:'#fff',sub:'✓'}:v>0?{half:'color-mix(in srgb,'+cfg.azul+' 60%,transparent)',sub:'½'}:null}}/>
+  <div className='text-xs mut mt-2'>Toca num dia: 1.º toque = dia inteiro · 2.º = meio dia · 3.º = não foi.</div></div>`}
+function EquipaCal({mes:mes0,cfg,ids,trabs}){
+ const [mes,setMes]=useState(mes0);useEffect(()=>setMes(mes0),[mes0]);
+ const [aberto,setAberto]=useState(true);const [sel,setSel]=useState('');
+ const ws=ids.map(id=>trabs.find(w=>w.id===id)).filter(Boolean);
+ if(!ws.length)return null;
+ const n=iso=>ws.filter(w=>num((w.dias||{})[iso])>0);
+ const cell=iso=>{const q=n(iso);if(!q.length)return null;const all=q.length===ws.length;return all?{bg:cfg.azul,fg:'#fff',sub:'todos'}:{bg:'color-mix(in srgb,'+cfg.azul+' '+Math.round(22+45*q.length/ws.length)+'%,var(--card))',sub:q.length===1?iniciaisN(q[0].nome):q.length+' pess.'}};
+ const set=(w,v)=>window.__hcDias&&window.__hcDias(w.id,{[sel]:v});
+ const todos=v=>ws.forEach(w=>window.__hcDias(w.id,{[sel]:v}));
+ const seg=(w,v,l)=>{const cur=num((w.dias||{})[sel]);const on=Math.abs(cur-v)<.01;return html`<button key=${l} onClick=${()=>set(w,v)} className='px-2.5 py-1.5 text-xs font-bold rounded-lg' style=${{background:on?(v?cfg.azul:'var(--fg)'):'transparent',color:on?(v?'#fff':'var(--bg,#fff)'):'var(--fg)',minWidth:44}}>${l}</button>`};
+ const totM=w=>trabDias(w,mes);
+ return html`<div className='card mb-2' style=${{padding:12}}>
+  <div className='flex flex-wrap items-center justify-between gap-2'><button className='text-left' onClick=${()=>setAberto(!aberto)}><div className='font-bold'>📅 Calendário da equipa ${aberto?'▴':'▾'}</div><div className='text-xs mut'>Toca num dia para marcar quem foi trabalhar</div></button>${aberto&&html`<${MesMini} mes=${mes} setMes=${m=>{setMes(m);setSel('')}}/>`}</div>
+  ${aberto&&html`<div className='mt-3'>
+   <${CalGrid} mes=${mes} cfg=${cfg} sel=${sel} onDay=${iso=>setSel(sel===iso?'':iso)} cell=${cell}/>
+   ${sel&&html`<div className='mt-3 rounded-xl p-3' style=${{background:'var(--inp)',border:'1px solid var(--bd)'}}>
+    <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div className='font-bold'>${diaLongo(sel)}</div><div className='flex gap-2'><button className='btn2' onClick=${()=>todos(1)}>Todos foram</button><button className='btn2' onClick=${()=>todos(0)}>Ninguém</button><button className='btn2' aria-label='Fechar' onClick=${()=>setSel('')}>✕</button></div></div>
+    <div className='space-y-1.5'>${ws.map(w=>html`<div key=${w.id} className='flex items-center gap-2 rounded-xl p-2' style=${{background:'var(--card)'}}>
+     <span className='shrink-0 rounded-full flex items-center justify-center font-bold text-xs' style=${{width:30,height:30,background:'color-mix(in srgb,'+cfg.azul+' 14%,transparent)',color:cfg.azul}}>${iniciaisN(w.nome)}</span>
+     <div className='flex-1 min-w-0'><div className='text-sm font-semibold truncate'>${w.nome||'Sem nome'}</div><div className='text-[11px] mut'>${fmtDias(totM(w))} em ${mesLabel(mes)}</div></div>
+     <div className='inline-flex rounded-lg p-0.5 gap-0.5' style=${{border:'1px solid var(--bd)'}}>${seg(w,0,'Não')}${seg(w,0.5,'½')}${seg(w,1,'Dia')}</div></div>`)}</div></div>`}
+   <div className='flex flex-wrap gap-1.5 mt-3'>${ws.map(w=>html`<span key=${w.id} className='text-xs rounded-full px-2.5 py-1' style=${{background:'var(--inp)'}}><b>${(w.nome||'Sem nome').split(' ')[0]}</b> · ${fmtDias(totM(w))}</span>`)}</div>
+  </div>`}</div>`}
 function FxMesRow({r,mes,setFxl,setMats,mats,cfg,obras=[],orcs=[]}){
  const tidR=(r.t&&r.t.trab)||(r.l&&r.l.trab)||'';
  const updF=(id,k,v)=>setMats(ms=>ms.map(m=>m.id===id?{...m,...(typeof k==='object'?k:{[k]:v})}:m));const dupF=m=>{const id=Math.max(0,...mats.map(x=>num(x.id)))+1;setMats(ms=>[{...m,id,criado:Date.now()},...ms])};
@@ -1137,6 +1186,7 @@ function FxMesRow({r,mes,setFxl,setMats,mats,cfg,obras=[],orcs=[]}){
     ${tidR?html`<${F2} l='Estado'><select className='inp' style=${{fontWeight:600,color:r.pago>=r.valor-0.005&&r.valor>0?cfg.azul:'var(--fg)'}} value=${r.pago>=r.valor-0.005&&r.valor>0?'1':'0'} onChange=${e=>window.__hcSalSet&&window.__hcSalSet(tidR,mes,r.valor,e.target.value==='1',(r.l&&r.l.data)||'')}><option value='1'>Pago</option><option value='0'>Por pagar</option></select><//><div className='col-span-2 text-xs mut self-end pb-2'>Ao marcar como pago, fica também registado no salário do trabalhador.</div>`:r.fs.length?html`<div className='col-span-2 text-xs mut self-end pb-2'>O estado e o valor vêm das faturas ligadas abaixo.</div>`:html`<${F2} l='Estado'><select className='inp' style=${{fontWeight:600,color:r.l&&r.l.pago?cfg.azul:'var(--fg)'}} value=${r.l&&r.l.pago?'1':'0'} onChange=${e=>updL({pago:e.target.value==='1'})}><option value='1'>Pago</option><option value='0'>Por pagar</option></select><//>`}
    </div>
    <div className='mt-3'><${F2} l='Notas'><input className='inp' placeholder='Referência, contrato, observações…' value=${(r.l&&r.l.notas)||''} onChange=${e=>updL({notas:e.target.value})}/><//></div>
+   ${tidR&&html`<${TrabDiasCal} tid=${tidR} mes=${mes} cfg=${cfg} r=${r} updL=${updL}/>`}
    ${!tidR&&html`<div className='mt-3 rounded-xl p-3' style=${{background:'var(--inp)'}}><div className='flex flex-wrap items-center justify-between gap-2 mb-1'><span className='text-[11px] uppercase tracking-wider mut font-semibold'>Faturas deste mês · ${r.fs.length}</span>${r.id&&html`<button className='text-xs font-semibold' style=${{color:cfg.azul}} onClick=${fatMao}>+ Fatura à mão</button>`}</div>
     ${!r.fs.length&&html`<div className='text-xs mut py-1'>Ainda sem fatura. Nas Faturas, escolhe "Despesa fixa" → <b>${r.nome}</b> e o mês, ou carrega em "+ Fatura à mão".</div>`}
     <div className='space-y-2 mt-1'>${r.fs.slice().sort((a,b)=>(num(b.criado)-num(a.criado))||(num(b.id)-num(a.id))).map(m=>html`<${FatRow} key=${m.id} m=${m} obras=${obras} upd=${updF} del=${id=>setMats(ms=>ms.filter(z=>z.id!==id))} dup=${dupF} cfg=${cfg} showObra=${true} orcs=${orcs}/>`)}</div></div>`}
@@ -1175,6 +1225,7 @@ function FixaMesPage({fxl,setFxl,fixas,setFixas,mats,setMats,cfg,trabs=[],setTra
   <div className='rounded-2xl p-3' style=${{border:'1px dashed color-mix(in srgb, '+cfg.azul+' 45%, var(--bd))',background:'color-mix(in srgb, '+cfg.azul+' 4%, transparent)'}}>
    <div className='flex flex-wrap items-center justify-between gap-2 mb-2'><div><div className='font-bold'>👷 Trabalhadores</div><div className='text-xs mut'>${Rw.length?Rw.length+(Rw.length===1?' trabalhador':' trabalhadores')+' · '+eurS(Rw.reduce((s,r)=>s+r.valor,0))+' · pago '+eurS(Rw.reduce((s,r)=>s+r.pago,0)):'Salários da tua equipa neste mês'}</div></div><${IB} ic="plus" t="Adicionar um trabalhador a este mês" txt="Trabalhador" on=${()=>setPw(!pw)}/></div>
    ${pw&&html`<${TrabAdd} trabs=${trabs} fixas=${fixas} mesTem=${mesTemW} onPick=${pickW} onNovo=${novoW} cfg=${cfg} close=${()=>setPw(false)}/>`}
+   ${Rw.length>0&&html`<${EquipaCal} mes=${mes} cfg=${cfg} trabs=${window.__hcTrabs||trabs} ids=${Rw.map(r=>(r.t&&r.t.trab)||(r.l&&r.l.trab)).filter(Boolean)}/>`}
    <div className='space-y-2'>${Rw.map(r=>html`<${FxMesRow} key=${r.k} r=${r} mes=${mes} setFxl=${setFxl} setMats=${setMats} mats=${mats} cfg=${cfg} obras=${obras} orcs=${orcs}/>`)}</div>
    ${!Rw.length&&!pw&&html`<div className='text-sm mut text-center py-2'>Sem trabalhadores neste mês. Carrega em "Trabalhador".</div>`}
   </div>
@@ -2419,7 +2470,7 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','fat','pedidos','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-07a';
+const APP_VER='2026-12-11a';
 function NovaVersao(){const [nova,setNova]=useState(false);
  useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;
@@ -2433,7 +2484,7 @@ function App(){
   pend.forEach(m=>{const fn=normTxt(m.forn||'').trim();const nt=normTxt(m.novoTopico||'').trim();let f=(nt?Fx.find(d=>normTxt(d.nome||'').trim()===nt):null)||(nt?null:Fx.find(d=>fn&&normTxt(d.forn||'').trim()===fn&&(!m.catFixa||d.cat===m.catFixa))||Fx.find(d=>fn&&normTxt(d.forn||'').trim()===fn)||(!fn&&m.catFixa?Fx.find(d=>d.cat===m.catFixa):null));
    if(!f){f={id:uid(),nome:m.novoTopico||((m.catFixa||'Despesa')+(m.forn?' — '+m.forn:'')),cat:FX_CATS.includes(m.catFixa)?m.catFixa:'Outros',forn:m.forn||'',valor:Math.round(matTot(m)*100)/100,per:'mensal',prox:m.data?addMeses(m.data,1):hojeISO(),ativa:true,notas:'',hist:[]};Fx=[f,...Fx]}asg[m.id]=f.id});
   setFixas(Fx);setMats(ms=>ms.map(m=>asg[m.id]?{...m,fixa:asg[m.id],despFixa:0,novoTopico:undefined,fxMes:m.fxMes||(m.data||'').slice(0,7)}:m))},[mats]);
- const pk=tab+'|'+det+'|'+orcDet;window.__hcCaps=base.caps;window.__hcFixas=fixas;window.__hcTrabs=trabs;window.__hcSalSet=(tid,mes,valor,pago,data)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const sal=(w.sal||[]).filter(p=>p.mes!==mes);return {...w,sal:pago?[{id:uid(),mes,valor:Math.round(num(valor)*100)/100,data:data||hojeISO(),fx:1},...sal]:sal}}));
+ const pk=tab+'|'+det+'|'+orcDet;window.__hcCaps=base.caps;window.__hcFixas=fixas;window.__hcTrabs=trabs;window.__hcDias=(tid,p)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const dd={...(w.dias||{})};Object.keys(p).forEach(k=>{if(num(p[k])>0)dd[k]=num(p[k]);else delete dd[k]});return {...w,dias:dd}}));window.__hcSalSet=(tid,mes,valor,pago,data)=>setTrabs(ts=>ts.map(w=>{if(w.id!==tid)return w;const sal=(w.sal||[]).filter(p=>p.mes!==mes);return {...w,sal:pago?[{id:uid(),mes,valor:Math.round(num(valor)*100)/100,data:data||hojeISO(),fx:1},...sal]:sal}}));
  window.__hcMats=mats;window.__hcRenForn=(de,para,nif,id)=>{const n=String(nif||'').replace(/\D/g,'');setMats(ms=>ms.map(x=>x.id!==id&&(x.forn===de||(n.length>=9&&String(x.nif||'').replace(/\D/g,'')===n))?{...x,forn:para}:x));setBase(b=>({...b,precos:(b.precos||[]).map(p=>p.forn===de?{...p,forn:para}:p)}))};
  useEffect(()=>{const t=setTimeout(()=>{const ch={};mats.forEach(m=>{if(!m.obra||m.fixa||m.itemSet)return;const cur=m.item||'';if(cur&&!m.itemAuto)return;const v=autoItem(m,orcs,base);if(v&&v!==cur)ch[m.id]=v});if(Object.keys(ch).length)setMats(ms=>ms.map(m=>ch[m.id]&&!m.itemSet?{...m,item:ch[m.id],itemAuto:1}:m))},1500);return()=>clearTimeout(t)},[mats,orcs]);
  useEffect(()=>{const t=setTimeout(()=>setBase(b=>syncManual(b,mats,orcs)),1200);return()=>clearTimeout(t)},[mats,orcs,((base&&base.precos)||[]).length]);
