@@ -189,16 +189,16 @@ async function pergunta(model, blocks, texto, pensar, maxTok) {
   const corpo = { model, max_tokens: maxTok, messages: [{ role: 'user', content: [...blocks, { type: 'text', text: texto }] }] };
   if (pensar) corpo.thinking = { type: 'enabled', budget_tokens: pensar };
   let r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo)
+    method: 'POST', headers: { 'x-api-key': String(process.env.ANTHROPIC_API_KEY||'').replace(/^\s*ANTHROPIC_API_KEY\s*=\s*/,'').replace(/^[\s"']+|[\s"']+$/g,''), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo)
   });
   let j = await r.json();
-  if (!r.ok && pensar && /thinking/i.test(JSON.stringify(j))) { delete corpo.thinking; corpo.max_tokens = Math.min(maxTok, 16000); r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo) }); j = await r.json(); }
+  if (!r.ok && pensar && /thinking/i.test(JSON.stringify(j))) { delete corpo.thinking; corpo.max_tokens = Math.min(maxTok, 16000); r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': String(process.env.ANTHROPIC_API_KEY||'').replace(/^\s*ANTHROPIC_API_KEY\s*=\s*/,'').replace(/^[\s"']+|[\s"']+$/g,''), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(corpo) }); j = await r.json(); }
   if (!r.ok) throw new Error((j && j.error && j.error.message) || 'Erro na análise');
   const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
   const r1 = lerJSON(txt);
   if (r1) return r1;
   // a resposta veio com JSON mal formado: pede só a correção (rápido e barato)
-  const fx = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+  const fx = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': String(process.env.ANTHROPIC_API_KEY||'').replace(/^\s*ANTHROPIC_API_KEY\s*=\s*/,'').replace(/^[\s"']+|[\s"']+$/g,''), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: process.env.MOB_MODEL_RAPIDO || 'claude-sonnet-5-5', max_tokens: 16000, messages: [{ role: 'user', content: 'Corrige este JSON para ficar válido, sem mudar os dados. Responde só com o JSON corrigido.\n\n' + txt.slice(0, 120000) }] }) });
   const fj = await fx.json().catch(() => ({}));
   const r2 = lerJSON((fj.content || []).filter(c => c.type === 'text').map(c => c.text).join(''));

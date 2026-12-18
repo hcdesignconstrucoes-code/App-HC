@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      headers: { 'x-api-key': String(process.env.ANTHROPIC_API_KEY||'').replace(/^\s*ANTHROPIC_API_KEY\s*=\s*/,'').replace(/^[\s"']+|[\s"']+$/g,''), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model: process.env.TXT_MODEL || 'claude-haiku-5-5', max_tokens: 1200,
         messages: [{ role: 'user', content: PROMPT(tipo === 'obra' ? 'obra' : 'item', String(ctx || '').slice(0, 300)) + '\n\nTexto:\n' + t.slice(0, 4000) }] })
     });

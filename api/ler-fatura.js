@@ -67,7 +67,7 @@ module.exports = async (req, res) => {
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      headers: { 'x-api-key': String(process.env.ANTHROPIC_API_KEY||'').replace(/^\s*ANTHROPIC_API_KEY\s*=\s*/,'').replace(/^[\s"']+|[\s"']+$/g,''), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: process.env.CLAUDE_MODEL || 'claude-sonnet-5-5',
         max_tokens: 4096,
@@ -75,7 +75,7 @@ module.exports = async (req, res) => {
       })
     });
     const j = await r.json();
-    if (!r.ok) return res.status(502).json({ erro: (j && j.error && j.error.message) || 'Erro na API' });
+    if (!r.ok) { let m = (j && j.error && j.error.message) || 'Erro na API'; if (r.status === 401) { const k = String(process.env.ANTHROPIC_API_KEY||'').replace(/^\s*ANTHROPIC_API_KEY\s*=\s*/,'').replace(/^[\s"']+|[\s"']+$/g,''); m += ' — a chave no Vercel tem ' + k.length + ' caracteres e começa por "' + k.slice(0, 10) + '". Uma chave certa tem mais de 100 caracteres e começa por "sk-ant-".'; } return res.status(502).json({ erro: m }); }
     const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
     const m = txt.match(/\{[\s\S]*\}/);
     if (!m) return res.status(502).json({ erro: 'Resposta inesperada ao ler a fatura.' });
