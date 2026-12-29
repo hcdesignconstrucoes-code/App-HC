@@ -1143,17 +1143,25 @@ function TrabDiasCal({tid,mes,cfg,r,updL}){
  const setEx=(iso,o)=>{const e={...extras};if(o&&num(o.v)>0)e[iso]={v:num(o.v),n:o.n||''};else if(o&&o.n!=null&&!num(o.v)&&o.keep)e[iso]={v:0,n:o.n};else delete e[iso];updW({extras:e})};
  const exMes=Object.entries(extras).filter(([k])=>k.slice(0,7)===mes);
  const exTot=Math.round(exMes.reduce((s,[,o])=>s+num(o.v),0)*100)/100;
- const toca=iso=>{if(modo==='extra'){setSelX(selX===iso?'':iso);return}const v=num(dias[iso]);set({[iso]:v===1?0.5:v===0.5?0:1})};
+ const toca=iso=>{if(modo==='pago'){togPago(iso);return}if(modo==='extra'){setSelX(selX===iso?'':iso);return}const v=num(dias[iso]);set({[iso]:v===1?0.5:v===0.5?0:1})};
  const uteis=()=>{const D=diasDoMes(mes);const p={};for(let d=1;d<=D.n;d++)if(D.dow(d)<5&&!dias[D.iso(d)])p[D.iso(d)]=1;set(p)};
  const limpar=()=>{const p={};Object.keys(dias).filter(k=>k.slice(0,7)===mes).forEach(k=>p[k]=0);set(p)};
  const valorDias=Math.round(tot*vd*100)/100;
  const salMes=Math.round((num(w.salario)+num(w.subAlim)*num(w.diasMes||22))*100)/100;
  const totalMes=Math.round(((aoDia?valorDias:salMes)+exTot)*100)/100;
- const pago=num(r.pago)>0.005;
+ const pago=r.valor>0.005&&num(r.pago)>=r.valor-0.005;const parc=!pago&&num(r.pago)>0.005;
+ const pagos=w.pagos||{};const GR='#15803d';
+ const vDia=iso=>{const q=num(dias[iso]);const e=num((extras[iso]||{}).v);const base=aoDia?q*vd:(tot>0?q*salMes/tot:0);return base+e};
+ const pagoDias=Object.keys(pagos).filter(k=>k.slice(0,7)===mes&&pagos[k]);
+ const somaPagos=ks=>Math.round(ks.reduce((t,k)=>t+vDia(k),0)*100)/100;
+ const setPagos=np=>{updW({pagos:np});const ks=Object.keys(np).filter(k=>k.slice(0,7)===mes&&np[k]);const v=somaPagos(ks);window.__hcSalSet&&window.__hcSalSet(tid,mes,v,v>0.005,hojeISO())};
+ const togPago=iso=>{if(!(num(dias[iso])>0)&&!(num((extras[iso]||{}).v)>0))return;const np={...pagos};if(np[iso])delete np[iso];else np[iso]=1;setPagos(np)};
+ const pagarAteHoje=()=>{const np={...pagos};const hj=hojeISO();Object.keys(dias).filter(k=>k.slice(0,7)===mes&&k<=hj&&num(dias[k])>0).forEach(k=>np[k]=1);Object.keys(extras).filter(k=>k.slice(0,7)===mes&&k<=hj&&num(extras[k].v)>0).forEach(k=>np[k]=1);setPagos(np)};
+ const limparPagos=()=>{const np={...pagos};Object.keys(np).filter(k=>k.slice(0,7)===mes).forEach(k=>delete np[k]);setPagos(np)};
  useEffect(()=>{if(aoDia&&!pago&&Math.abs(num(r.prev)-totalMes)>0.005)updL({valor:totalMes})},[aoDia,totalMes,pago]);
  const exPrev=useRef(exTot);useEffect(()=>{if(!aoDia&&!pago&&exPrev.current!==exTot&&salMes>0)updL({valor:totalMes});exPrev.current=exTot},[exTot]);
  const modoP=(v,l)=>{const on=v==='dia'?aoDia:!aoDia;return html`<button onClick=${()=>{if(v==='dia'){updW({tipo:'diario'})}else{updW({tipo:'assal'});if(!pago&&salMes>0)updL({valor:Math.round((salMes+exTot)*100)/100})}}} className='px-4 py-2 text-sm font-bold rounded-lg' style=${{background:on?cfg.azul:'transparent',color:on?'#fff':'var(--fg)'}}>${l}</button>`};
- const tabB=(v,l)=>html`<button onClick=${()=>{setModo(v);setSelX('')}} className='px-3 py-1.5 text-sm font-bold rounded-lg' style=${{background:modo===v?(v==='extra'?'#c27c0e':cfg.azul):'transparent',color:modo===v?'#fff':'var(--fg)'}}>${l}</button>`;
+ const tabB=(v,l)=>html`<button onClick=${()=>{setModo(v);setSelX('')}} className='px-3 py-1.5 text-sm font-bold rounded-lg' style=${{background:modo===v?(v==='extra'?'#c27c0e':v==='pago'?GR:cfg.azul):'transparent',color:modo===v?'#fff':'var(--fg)'}}>${l}</button>`;
  const ex=selX?extras[selX]||{}:{};
  return html`<div className='mt-3 rounded-xl p-3' style=${{background:'color-mix(in srgb,'+cfg.azul+' 5%,transparent)',border:'1px solid var(--bd)'}}>
   <div className='flex flex-wrap items-end gap-3 mb-3'>
@@ -1164,12 +1172,12 @@ function TrabDiasCal({tid,mes,cfg,r,updL}){
   <div className='mb-2'><div className='text-[11px] uppercase tracking-wider mut font-semibold'>📅 ${mesLabel(mes)}</div>
    <div className='text-sm mt-0.5'>${aoDia?html`<b>${fmtDias(tot)}</b> × ${vd>0?eurS(vd):'? €'} = ${eurS(valorDias)}`:html`<b>${fmtDias(tot)}</b> · salário ${eurS(salMes)}`}${exTot>0?html` <span style=${{color:'#c27c0e'}}>+ extras ${eurS(exTot)}</span>`:''} = <b style=${{color:cfg.azul}}>${eurS(totalMes)}</b></div>
    ${aoDia&&!vd?html`<div className='text-xs mt-0.5' style=${{color:'#c27c0e'}}>Escreve quanto ganha por dia para fazer a conta.</div>`:''}
-   <div className='text-xs mut mt-0.5'>${pago?'Já pago — o valor do mês não muda sozinho.':'O valor do mês atualiza-se sozinho.'}</div></div>
+   <div className='text-xs mut mt-0.5'>${pago?'Já pago — o valor do mês não muda sozinho.':'O valor do mês atualiza-se sozinho.'}</div>${parc?html`<div className='text-sm font-semibold mt-1' style=${{color:'#c27c0e'}}>💶 Já pago ${eurS(r.pago)}${pagoDias.length?' ('+fmtDias(pagoDias.reduce((t,k)=>t+num(dias[k]),0))+')':''} · falta ${eurS(Math.max(0,r.valor-r.pago))}</div>`:''}</div>
   <div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
-   <div className='inline-flex rounded-xl p-1 gap-1' style=${{border:'1px solid var(--bd)',background:'var(--card)'}}>${tabB('dias','📅 Marcar dias')}${tabB('extra','➕ Extras')}</div>
-   <div className='flex gap-2 flex-wrap'>${modo==='dias'&&html`<button className='btn2' onClick=${uteis}>Dias úteis</button>`}${modo==='dias'&&tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar</button>`}${pago&&Math.abs(num(r.prev)-totalMes)>0.005?html`<button className='btn' onClick=${()=>updL({valor:totalMes})}>Usar ${eurS(totalMes)} como valor</button>`:''}</div></div>
-  <${CalGrid} mes=${mes} cfg=${cfg} sel=${modo==='extra'?selX:''} onDay=${toca} cell=${iso=>{const v=num(dias[iso]),e=extras[iso],xs=e&&num(e.v)>0?'+'+(Math.round(num(e.v)*100)/100).toString().replace('.',',')+'€':'';const mk=v>=1?'✓':v>0?'½':'';const sub=[mk,xs].filter(Boolean).join(' ');return v>=1?{bg:cfg.azul,fg:'#fff',sub}:v>0?{half:'color-mix(in srgb,'+cfg.azul+' 60%,transparent)',sub}:xs?{bg:'color-mix(in srgb,#c27c0e 16%,transparent)',sub}:null}}/>
-  ${modo==='extra'&&!selX&&html`<div className='text-xs mt-2' style=${{color:'#c27c0e'}}>Toca no dia em que houve um extra.</div>`}
+   <div className='inline-flex rounded-xl p-1 gap-1' style=${{border:'1px solid var(--bd)',background:'var(--card)'}}>${tabB('dias','📅 Marcar dias')}${tabB('extra','➕ Extras')}${tabB('pago','💶 Dias pagos')}</div>
+   <div className='flex gap-2 flex-wrap'>${modo==='dias'&&html`<button className='btn2' onClick=${uteis}>Dias úteis</button>`}${modo==='dias'&&tot>0&&html`<button className='btn2' onClick=${limpar}>Limpar</button>`}${modo==='pago'&&html`<button className='btn2' onClick=${pagarAteHoje}>Pagar tudo até hoje</button>`}${modo==='pago'&&pagoDias.length>0&&html`<button className='btn2' onClick=${limparPagos}>Desmarcar pagos</button>`}${pago&&Math.abs(num(r.prev)-totalMes)>0.005?html`<button className='btn' onClick=${()=>updL({valor:totalMes})}>Usar ${eurS(totalMes)} como valor</button>`:''}</div></div>
+  <${CalGrid} mes=${mes} cfg=${cfg} sel=${modo==='extra'?selX:''} onDay=${toca} cell=${iso=>{const v=num(dias[iso]),e=extras[iso],xs=e&&num(e.v)>0?'+'+(Math.round(num(e.v)*100)/100).toString().replace('.',',')+'€':'';const mk=v>=1?'✓':v>0?'½':'';const sub=[mk,xs].filter(Boolean).join(' ');if(pagos[iso]&&(v>0||xs))return {bg:GR,fg:'#fff',sub:'💶 '+sub};if(modo==='pago'&&(v>0||xs))return {bg:'color-mix(in srgb,'+cfg.azul+' 22%,var(--card))',sub:sub+' · por pagar'};return v>=1?{bg:cfg.azul,fg:'#fff',sub}:v>0?{half:'color-mix(in srgb,'+cfg.azul+' 60%,transparent)',sub}:xs?{bg:'color-mix(in srgb,#c27c0e 16%,transparent)',sub}:null}}/>
+  ${modo==='extra'&&!selX&&html`<div className='text-xs mt-2' style=${{color:'#c27c0e'}}>Toca no dia em que houve um extra.</div>`}${modo==='pago'&&html`<div className='text-sm mt-2 rounded-lg px-3 py-2' style=${{background:'var(--card)'}}><b style=${{color:GR}}>💶 Pagos: ${fmtDias(pagoDias.reduce((t,k)=>t+num(dias[k]),0))} = ${eurS(somaPagos(pagoDias))}</b> · <span style=${{color:'#c27c0e'}}>falta ${eurS(Math.max(0,totalMes-somaPagos(pagoDias)))}</span></div>`}
   ${modo==='extra'&&selX&&html`<div className='mt-3 rounded-xl p-3' style=${{background:'var(--card)',border:'1.5px solid #c27c0e'}}>
    <div className='flex items-center justify-between mb-2'><b className='text-sm'>➕ Extra · ${diaLongo(selX)}</b><button className='btn2' aria-label='Fechar' onClick=${()=>setSelX('')}>✕</button></div>
    <div className='flex flex-wrap gap-2 items-end'>
@@ -1178,7 +1186,7 @@ function TrabDiasCal({tid,mes,cfg,r,updL}){
     ${ex.v!=null&&html`<button className='btn2' style=${{color:'var(--neg)'}} onClick=${()=>{setEx(selX,null);setSelX('')}}>Remover</button>`}
    </div></div>`}
   ${exMes.length>0&&html`<div className='mt-3'><div className='text-[11px] uppercase tracking-wider mut font-semibold mb-1'>Extras de ${mesLabel(mes)}</div><div className='space-y-1'>${exMes.sort((a,b)=>a[0].localeCompare(b[0])).filter(([,o])=>num(o.v)>0).map(([k,o])=>html`<button key=${k} onClick=${()=>{setModo('extra');setSelX(k)}} className='w-full flex items-center justify-between text-sm rounded-lg px-3 py-2' style=${{background:'var(--card)'}}><span>${k.slice(8)}/${k.slice(5,7)} · ${o.n||'Extra'}</span><b style=${{color:'#c27c0e'}}>+${eurS(o.v)}</b></button>`)}</div></div>`}
-  <div className='text-xs mut mt-2'>${modo==='dias'?'Toca num dia: 1.º toque = dia inteiro · 2.º = meio dia · 3.º = não foi.':'Os extras somam-se ao valor do mês.'}</div></div>`}
+  <div className='text-xs mut mt-2'>${modo==='dias'?'Toca num dia: 1.º toque = dia inteiro · 2.º = meio dia · 3.º = não foi. Os dias a verde já estão pagos.':modo==='pago'?'Toca nos dias que já pagaste: ficam a verde e o valor pago atualiza-se sozinho (dia + extra desse dia).':'Os extras somam-se ao valor do mês.'}</div></div>`}
 function EquipaCal({mes:mes0,cfg,ids,trabs}){
  const [mes,setMes]=useState(mes0);useEffect(()=>setMes(mes0),[mes0]);
  const [aberto,setAberto]=useState(true);const [sel,setSel]=useState('');
@@ -1205,7 +1213,7 @@ function EquipaCal({mes:mes0,cfg,ids,trabs}){
 function FxMesRow({r,mes,setFxl,setMats,mats,cfg,obras=[],orcs=[]}){
  const tidR=(r.t&&r.t.trab)||(r.l&&r.l.trab)||'';
  const updF=(id,k,v)=>setMats(ms=>ms.map(m=>m.id===id?{...m,...(typeof k==='object'?k:{[k]:v})}:m));const dupF=m=>{const id=Math.max(0,...mats.map(x=>num(x.id)))+1;setMats(ms=>[{...m,id,criado:Date.now()},...ms])};
- const [x,setX]=useState(false);const [st,col]=fxEstadoR(r,cfg);const hm=hojeISO().slice(0,7);
+ const [x,setX]=useState(false);const [pp,setPp]=useState(false);const [st,col]=fxEstadoR(r,cfg);const hm=hojeISO().slice(0,7);
  const updL=p=>{if(r.l)setFxl(ls=>ls.map(l=>l.id===r.l.id?{...l,...p}:l));else if(r.t)setFxl(ls=>[{...fxLanc(r.t,mes),...p},...ls])};
  const updM=(id,p)=>setMats(ms=>ms.map(m=>m.id===id?{...m,...p}:m));
  const fatMao=()=>{const id=Math.max(0,...mats.map(m=>num(m.id)))+1;const v=r.prev||num(r.t&&r.t.valor);setMats(ms=>[{id,artigo:r.nome,forn:(r.t&&r.t.forn)||'',qtd:1,preco:Math.round(v/1.23*100)/100,iva:23,obra:0,cat:'Outros',data:mes===hm?hojeISO():mes+'-01',nf:'',fixa:r.id,fxMes:mes,pago:true,criado:Date.now()},...ms])};
@@ -1213,13 +1221,13 @@ function FxMesRow({r,mes,setFxl,setMats,mats,cfg,obras=[],orcs=[]}){
  return html`<div className='card' style=${{padding:0}}>
   <button className='w-full text-left flex items-center gap-3' style=${{padding:'12px 14px'}} onClick=${()=>setX(!x)}>
    <div className='flex-1 min-w-0'><div className='font-semibold'>${r.nome}</div><div className='text-xs mut'>${tidR?'Salário':r.cat+(r.fs.length?' · '+r.fs.length+(r.fs.length===1?' fatura':' faturas'):' · sem fatura')}${r.data?' · '+fdate(r.data):''}${r.fs.length&&Math.abs(r.valor-r.prev)>0.005&&r.prev?' · previsto '+eurS(r.prev):''}</div></div>
-   <div className='text-right'><div className='font-bold'>${eur(r.valor)}</div><div className='text-xs font-semibold' style=${{color:col}}>${st}</div></div><span className='mut'>${x?'▴':'▾'}</span></button>
+   <div className='text-right'><div className='font-bold'>${eur(r.valor)}</div><div className='text-xs font-semibold' style=${{color:col}}>${st==='Parcial'?'Pago '+eurS(r.pago)+' · falta '+eurS(r.valor-r.pago):st}</div></div><span className='mut'>${x?'▴':'▾'}</span></button>
   ${x&&html`<div style=${{padding:'14px',borderTop:'1px solid var(--bd)'}}>
    <div className='grid grid-cols-2 md:grid-cols-4 gap-3'>
     ${!r.t&&html`<div className='col-span-2'><${F2} l='Nome'><input className='inp' value=${(r.l&&r.l.nome)||''} onChange=${e=>updL({nome:e.target.value})}/><//></div>`}
     <${F2} l=${r.fs.length?'Valor previsto (€)':'Valor (€)'}><${NumIn} v=${r.prev} on=${v=>updL({valor:v})}/><//>
     <${F2} l='Data de pagamento'><input className='inp' type='date' value=${(r.l&&r.l.data)||''} onChange=${e=>updL({data:e.target.value})}/><//>
-    ${tidR?html`<${F2} l='Estado'><select className='inp' style=${{fontWeight:600,color:r.pago>=r.valor-0.005&&r.valor>0?cfg.azul:'var(--fg)'}} value=${r.pago>=r.valor-0.005&&r.valor>0?'1':'0'} onChange=${e=>window.__hcSalSet&&window.__hcSalSet(tidR,mes,r.valor,e.target.value==='1',(r.l&&r.l.data)||'')}><option value='1'>Pago</option><option value='0'>Por pagar</option></select><//><div className='col-span-2 text-xs mut self-end pb-2'>Ao marcar como pago, fica também registado no salário do trabalhador.</div>`:r.fs.length?html`<div className='col-span-2 text-xs mut self-end pb-2'>O estado e o valor vêm das faturas ligadas abaixo.</div>`:html`<${F2} l='Estado'><select className='inp' style=${{fontWeight:600,color:r.l&&r.l.pago?cfg.azul:'var(--fg)'}} value=${r.l&&r.l.pago?'1':'0'} onChange=${e=>updL({pago:e.target.value==='1'})}><option value='1'>Pago</option><option value='0'>Por pagar</option></select><//>`}
+    ${tidR?html`<${F2} l='Estado'><select className='inp' style=${{fontWeight:600,color:r.pago>=r.valor-0.005&&r.valor>0&&!pp?cfg.azul:(r.pago>0.005||pp)?'#c27c0e':'var(--fg)'}} value=${r.pago>=r.valor-0.005&&r.valor>0&&!pp?'1':(r.pago>0.005||pp)?'p':'0'} onChange=${e=>{const v=e.target.value;const sw=window.__hcSalSet;const clr=()=>window.__hcTrabUpd&&window.__hcTrabUpd(tidR,{pagos:Object.fromEntries(Object.entries(((window.__hcTrabs||[]).find(w=>w.id===tidR)||{}).pagos||{}).filter(([k])=>k.slice(0,7)!==mes))});if(v==='1'){setPp(false);sw&&sw(tidR,mes,r.valor,true,(r.l&&r.l.data)||'')}else if(v==='0'){setPp(false);clr();sw&&sw(tidR,mes,0,false,'')}else{setPp(true);if(r.pago>=r.valor-0.005){clr();sw&&sw(tidR,mes,0,false,'')}}}}><option value='1'>Pago</option><option value='p'>Pago em parte</option><option value='0'>Por pagar</option></select>${(pp||(r.pago>0.005&&r.pago<r.valor-0.005))&&html`<div className='mt-1.5'><div className='text-[11px] mut font-semibold mb-0.5'>Quanto já pagaste (€)</div><${NumIn} v=${r.pago>0.005?Math.round(r.pago*100)/100:''} blank=${true} ph=${'de '+eurS(r.valor)} on=${x=>{const p=Math.max(0,Math.min(num(x),r.valor));window.__hcSalSet&&window.__hcSalSet(tidR,mes,p,p>0.005,hojeISO());if(p>=r.valor-0.005)setPp(false)}}/><div className='text-xs font-semibold mt-1' style=${{color:'#c27c0e'}}>Falta pagar ${eurS(Math.max(0,r.valor-r.pago))}</div></div>`}<//><div className='col-span-2 text-xs mut self-end pb-2'>Podes pagar uma parte: escolhe "Pago em parte" e escreve quanto já pagaste, ou marca os dias pagos em "💶 Dias pagos" no calendário.</div>`:r.fs.length?html`<div className='col-span-2 text-xs mut self-end pb-2'>O estado e o valor vêm das faturas ligadas abaixo.</div>`:html`<${F2} l='Estado'><select className='inp' style=${{fontWeight:600,color:r.l&&r.l.pago?cfg.azul:'var(--fg)'}} value=${r.l&&r.l.pago?'1':'0'} onChange=${e=>updL({pago:e.target.value==='1'})}><option value='1'>Pago</option><option value='0'>Por pagar</option></select><//>`}
    </div>
    <div className='mt-3'><${F2} l='Notas'><input className='inp' placeholder='Referência, contrato, observações…' value=${(r.l&&r.l.notas)||''} onChange=${e=>updL({notas:e.target.value})}/><//></div>
    ${tidR&&html`<${TrabDiasCal} tid=${tidR} mes=${mes} cfg=${cfg} r=${r} updL=${updL}/>`}
@@ -2531,7 +2539,7 @@ function Cofre({blob,setBlob,cfg}){
 
 const KEYS=['dash','obras','orc','fat','pedidos','fixas','tar','base','cofre'];
 const navK=c=>{const o=((c&&c.tabOrd)||[]).filter(k=>KEYS.includes(k));return [...o,...KEYS.filter(k=>!o.includes(k))]};
-const APP_VER='2026-12-18a';
+const APP_VER='2026-12-29a';
 function NovaVersao(){const [nova,setNova]=useState(false);
  useEffect(()=>{if(!/vercel\.app$/.test(location.hostname))return;let vivo=true;const ver=async()=>{try{const t=await (await fetch('/?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='([^']+)'/);if(vivo&&m&&m[1]!==APP_VER)setNova(true)}catch(e){}};ver();const iv=setInterval(ver,120000);const vis=()=>{if(document.visibilityState==='visible')ver()};document.addEventListener('visibilitychange',vis);return()=>{vivo=false;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
  if(!nova)return null;
